@@ -1,0 +1,57 @@
+const guideItems = [
+  {
+    title: "Prepare",
+    text: "Prepare thoughtful questions for the speakers and reflect on what you hope to learn from their experiences and journeys.",
+  },
+  {
+    title: "Connect",
+    text: "Be ready to engage during the Q&A sessions and conversations to make the most out of the experience and build meaningful connections.",
+  },
+  {
+    title: "Lead Forward",
+    text: "Take your next act of leadership — whether it’s speaking up, starting something meaningful, supporting others, or creating positive change in your community.",
+  },
+];
+
+export default function StudentGuide() {
+  return (
+    <section
+      id="student-guide"
+      className="border-t border-[#D8C7B5] px-6 py-24"
+    >
+      <div className="mx-auto max-w-7xl">
+        
+        {/* Heading */}
+        <div className="mb-16 text-center">
+          <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#9B7653]">
+            Student Guide
+          </p>
+
+          <h2 className="font-serif text-5xl md:text-6xl text-[#3D2B1F]">
+            How To Make The Most Of It
+          </h2>
+        </div>
+
+        {/* Cards */}
+        <div className="grid gap-6 md:grid-cols-3">
+          {guideItems.map((item) => (
+            <div
+              key={item.title}
+              className="rounded-[28px] border border-[#D8C7B5] bg-[#F7F1EA]/70 px-8 py-10 shadow-[0_10px_35px_rgba(61,43,31,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(61,43,31,0.08)]"
+            >
+              <h3 className="font-serif text-4xl text-[#3D2B1F]">
+                {item.title}
+              </h3>
+
+              <div className="my-6 h-px w-16 bg-[#B79B7B]" />
+
+              <p className="text-base leading-8 text-[#5C4A3D]">
+                “{item.text}”
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
