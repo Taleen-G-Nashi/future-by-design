@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { supabase } from "../lib/supabase";
 
 export default function Register() {
   const [role, setRole] = useState("Student");
@@ -19,7 +20,7 @@ export default function Register() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     const newErrors = {
@@ -35,9 +36,12 @@ export default function Register() {
 
     if (!email.trim()) {
       newErrors.email = "Email address is required.";
-    } else if (!email.endsWith("@bau.edu")) {
-      newErrors.email = "Please use your BAU email address.";
-    }
+    } else if (
+  !email.toLowerCase().endsWith("@bau.edu.lb") &&
+  email.toLowerCase() !== "nashitaleen@gmail.com"
+) {
+  newErrors.email = "Please use your BAU email address.";
+}
 
     if (!department.trim()) {
       newErrors.department = "Department is required.";
@@ -59,18 +63,66 @@ export default function Register() {
     setIsSubmitting(true);
     setSuccessMessage("");
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setSuccessMessage(
-        `Thank you, ${fullName}. Your ${role.toLowerCase()} registration has been received.`
-      );
+    const confirmationToken = crypto.randomUUID();
 
-      setFullName("");
-      setEmail("");
-      setDepartment("");
-      setYear("");
-      setRole("Student");
-    }, 1200);
+    const { error } = await supabase.from("registrations").insert([
+      {
+        full_name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        department: department.trim(),
+        year,
+        role,
+        status: "pending",
+        confirmation_token: confirmationToken,
+        ticket_sent: false,
+      },
+    ]);
+
+    if (error) {
+      console.error(error);
+      setIsSubmitting(false);
+
+      if (error.code === "23505") {
+        setErrors((prev) => ({
+          ...prev,
+          email: "You are already registered for this event.",
+        }));
+        setSuccessMessage("");
+        return;
+      }
+
+      setSuccessMessage("Something went wrong. Please try again.");
+      return;
+    }
+
+    const emailResponse = await fetch("/api/send-confirmation", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        fullName: fullName.trim(),
+        token: confirmationToken,
+      }),
+    });
+
+    setIsSubmitting(false);
+
+    if (!emailResponse.ok) {
+      setSuccessMessage(
+        "Your registration was saved, but the confirmation email could not be sent. Please contact support."
+      );
+      return;
+    }
+
+    setSuccessMessage("Please check your email to confirm your registration.");
+
+    setFullName("");
+    setEmail("");
+    setDepartment("");
+    setYear("");
+    setRole("Student");
   }
 
   return (
@@ -79,7 +131,6 @@ export default function Register() {
       className="px-6 py-28 border-t border-[#D8C7B5] bg-[#EAE0D5]"
     >
       <div className="mx-auto grid max-w-6xl grid-cols-1 overflow-hidden rounded-[28px] border border-[#D8C7B5] bg-[#F7F1EA] shadow-[0_20px_60px_rgba(61,43,31,0.08)] lg:grid-cols-2">
-        {/* Left side */}
         <div className="hidden lg:block px-8 py-12 md:px-12 md:py-16">
           <p className="mb-20 text-xs text-[#B79B7B]">BAU campus</p>
 
@@ -107,7 +158,6 @@ export default function Register() {
           </div>
         </div>
 
-        {/* Right side */}
         <div className="bg-[#FBF8F3] px-8 py-12 md:px-12 md:py-16">
           <div className="-mx-8 -mt-12 mb-8 bg-[#F7F1EA] px-8 py-10 md:-mx-12 md:px-12 lg:mx-0 lg:mt-0 lg:mb-0 lg:bg-transparent lg:px-0 lg:py-0">
             <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#9B7653]">
@@ -158,9 +208,7 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Full name
-              </label>
+              <label className="mb-2 block text-sm font-medium">Full name</label>
               <input
                 type="text"
                 placeholder="Your full name"
@@ -179,7 +227,7 @@ export default function Register() {
               </label>
               <input
                 type="email"
-                placeholder="name@bau.edu"
+                placeholder="name@bau.edu.lb"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-4 outline-none focus:border-[#9B7653]"
@@ -190,9 +238,7 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Department
-              </label>
+              <label className="mb-2 block text-sm font-medium">Department</label>
               <input
                 type="text"
                 placeholder="Architecture, Law, Business..."
@@ -208,9 +254,7 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Year
-              </label>
+              <label className="mb-2 block text-sm font-medium">Year</label>
               <select
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
