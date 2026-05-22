@@ -65,6 +65,10 @@ export default function Register() {
 
     const confirmationToken = crypto.randomUUID();
 
+    const confirmationExpiresAt = new Date(
+      Date.now() + 24 * 60 * 60 * 1000
+    ).toISOString();
+
     const { error } = await supabase.from("registrations").insert([
       {
         full_name: fullName.trim(),
@@ -74,26 +78,100 @@ export default function Register() {
         role,
         status: "pending",
         confirmation_token: confirmationToken,
+        confirmation_expires_at: confirmationExpiresAt,
         ticket_sent: false,
       },
     ]);
 
     if (error) {
-      console.error(error);
+  console.error(error);
+
+  if (error.code === "23505") {
+    const { data: existingRegistration } = await supabase
+      .from("registrations")
+      .select("*")
+      .eq("email", email.trim().toLowerCase())
+      .single();
+
+    if (existingRegistration?.status === "confirmed") {
       setIsSubmitting(false);
+      setErrors((prev) => ({
+        ...prev,
+        email: "You are already registered for this event.",
+      }));
+      setSuccessMessage("");
+      return;
+    }
 
-      if (error.code === "23505") {
-        setErrors((prev) => ({
-          ...prev,
-          email: "You are already registered for this event.",
-        }));
-        setSuccessMessage("");
-        return;
-      }
+    const isExpired =
+      existingRegistration?.confirmation_expires_at &&
+      new Date(existingRegistration.confirmation_expires_at) < new Date();
 
+    if (!isExpired) {
+      setIsSubmitting(false);
+      setSuccessMessage(
+        "You already registered. Please check your email to confirm your registration."
+      );
+      return;
+    }
+
+    const newConfirmationToken = crypto.randomUUID();
+    const newConfirmationExpiresAt = new Date(
+      Date.now() + 24 * 60 * 60 * 1000
+    ).toISOString();
+
+    const { error: updateError } = await supabase
+      .from("registrations")
+      .update({
+        full_name: fullName.trim(),
+        department: department.trim(),
+        year,
+        role,
+        confirmation_token: newConfirmationToken,
+        confirmation_expires_at: newConfirmationExpiresAt,
+        status: "pending",
+      })
+      .eq("email", email.trim().toLowerCase());
+
+    if (updateError) {
+      console.error(updateError);
+      setIsSubmitting(false);
       setSuccessMessage("Something went wrong. Please try again.");
       return;
     }
+
+    const resendResponse = await fetch("/api/send-confirmation", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        fullName: fullName.trim(),
+        token: newConfirmationToken,
+      }),
+    });
+
+    setIsSubmitting(false);
+
+    if (!resendResponse.ok) {
+      setSuccessMessage(
+        "Your registration was updated, but the confirmation email could not be sent. Please contact support."
+      );
+      return;
+    }
+
+    setSuccessMessage(
+      "Your previous confirmation link expired. We sent you a new confirmation email."
+    );
+
+    return;
+  }
+
+  setIsSubmitting(false);
+  setSuccessMessage("Something went wrong. Please try again.");
+  return;
+}
 
     const emailResponse = await fetch("/api/send-confirmation", {
       method: "POST",

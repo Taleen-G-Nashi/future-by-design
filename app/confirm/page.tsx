@@ -41,14 +41,33 @@ export default async function ConfirmPage({
   }
 
   if (registration.status !== "confirmed") {
-    await supabase
-      .from("registrations")
-      .update({
-        status: "confirmed",
-        confirmed_at: new Date().toISOString(),
-      })
-      .eq("id", registration.id);
-  }
+  await supabase
+    .from("registrations")
+    .update({
+      status: "confirmed",
+      confirmed_at: new Date().toISOString(),
+    })
+    .eq("id", registration.id);
+
+  await fetch(`${process.env.NEXT_PUBLIC_SITE_URL}/api/send-ticket`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email: registration.email,
+      fullName: registration.full_name,
+      role: registration.role,
+    }),
+  });
+
+  await supabase
+    .from("registrations")
+    .update({
+      ticket_sent: true,
+    })
+    .eq("id", registration.id);
+}
 
   return (
     <main className="min-h-screen bg-[#EAE0D5] px-6 py-32 text-center text-[#3D2B1F]">
