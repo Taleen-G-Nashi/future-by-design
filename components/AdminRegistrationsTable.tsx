@@ -1,0 +1,265 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import ExcelJS from "exceljs";
+
+type Registration = {
+  id: string;
+  full_name: string;
+  email: string;
+  department: string;
+  year: string;
+  role: string;
+  status: string;
+  created_at?: string;
+  confirmed_at?: string | null;
+  ticket_sent?: boolean;
+};
+
+export default function AdminRegistrationsTable({
+  registrations,
+}: {
+  registrations: Registration[];
+}) {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
+
+  const filteredRegistrations = useMemo(() => {
+    return registrations.filter((person) => {
+      const matchesSearch =
+        person.full_name?.toLowerCase().includes(search.toLowerCase()) ||
+        person.email?.toLowerCase().includes(search.toLowerCase()) ||
+        person.department?.toLowerCase().includes(search.toLowerCase());
+
+      const matchesStatus =
+        statusFilter === "all" || person.status === statusFilter;
+
+      const matchesRole = roleFilter === "all" || person.role === roleFilter;
+
+      return matchesSearch && matchesStatus && matchesRole;
+    }).sort((a, b) => {
+  const lastNameA = a.full_name.trim().split(" ").at(-1) || "";
+  const lastNameB = b.full_name.trim().split(" ").at(-1) || "";
+
+  return lastNameA.localeCompare(lastNameB);
+});
+  }, [registrations, search, statusFilter, roleFilter]);
+
+  async function exportExcel() {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet("Registrations");
+
+    sheet.columns = [
+      { header: "Name", key: "full_name", width: 25 },
+      { header: "Email", key: "email", width: 35 },
+      { header: "Department", key: "department", width: 25 },
+      { header: "Year", key: "year", width: 18 },
+      { header: "Role", key: "role", width: 16 },
+      { header: "Status", key: "status", width: 16 },
+      { header: "Ticket Sent", key: "ticket_sent", width: 16 },
+      { header: "Created At", key: "created_at", width: 25 },
+      { header: "Confirmed At", key: "confirmed_at", width: 25 },
+    ];
+
+    filteredRegistrations.forEach((person) => {
+      sheet.addRow({
+        full_name: person.full_name,
+        email: person.email,
+        department: person.department,
+        year: person.year,
+        role: person.role,
+        status: person.status,
+        ticket_sent: person.ticket_sent ? "Yes" : "No",
+        created_at: person.created_at || "",
+        confirmed_at: person.confirmed_at || "",
+      });
+    });
+
+    const headerRow = sheet.getRow(1);
+
+    headerRow.height = 28;
+
+    headerRow.eachCell((cell) => {
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "3D2B1F" },
+      };
+
+      cell.font = {
+        color: { argb: "F5EFE8" },
+        bold: true,
+      };
+
+      cell.alignment = {
+        horizontal: "center",
+        vertical: "middle",
+      };
+
+      cell.border = {
+        top: { style: "thin", color: { argb: "D8C7B5" } },
+        left: { style: "thin", color: { argb: "D8C7B5" } },
+        bottom: { style: "thin", color: { argb: "D8C7B5" } },
+        right: { style: "thin", color: { argb: "D8C7B5" } },
+      };
+    });
+
+    sheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+
+      row.height = 24;
+
+      row.eachCell((cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: {
+            argb: rowNumber % 2 === 0 ? "FBF8F3" : "EAE0D5",
+          },
+        };
+
+        cell.font = {
+          color: { argb: "3D2B1F" },
+        };
+
+        cell.alignment = {
+          vertical: "middle",
+          wrapText: true,
+        };
+
+        cell.border = {
+          top: { style: "thin", color: { argb: "D8C7B5" } },
+          left: { style: "thin", color: { argb: "D8C7B5" } },
+          bottom: { style: "thin", color: { argb: "D8C7B5" } },
+          right: { style: "thin", color: { argb: "D8C7B5" } },
+        };
+      });
+    });
+
+    sheet.views = [{ state: "frozen", ySplit: 1 }];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+
+    const blob = new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "future-by-design-registrations.xlsx";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-[0.35em] text-[#9B7653]">
+            Registrations
+          </p>
+
+          <h2 className="mt-2 font-serif text-4xl text-[#3D2B1F]">
+            Attendee List
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={exportExcel}
+          className="rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
+        >
+          Export Excel
+        </button>
+      </div>
+
+      <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <input
+          type="text"
+          placeholder="Search name, email, department..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+        />
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+        >
+          <option value="all">All statuses</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="pending">Pending</option>
+        </select>
+
+        <select
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+        >
+          <option value="all">All roles</option>
+          <option value="Student">Student</option>
+          <option value="Instructor">Instructor</option>
+          <option value="Guest">Guest</option>
+        </select>
+      </div>
+
+      <div className="mt-8 overflow-x-auto">
+        <table className="min-w-[1200px] w-full border-separate border-spacing-y-3 text-left text-sm">
+          <thead>
+            <tr className="text-xs uppercase tracking-wide text-[#9B7653]">
+              <th className="px-4 py-3">Name</th>
+              <th className="px-4 py-3">Email</th>
+              <th className="px-4 py-3">Department</th>
+              <th className="px-4 py-3">Year</th>
+              <th className="px-4 py-3">Role</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Ticket</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {filteredRegistrations.map((person) => (
+              <tr key={person.id} className="bg-[#FBF8F3]">
+                <td className="rounded-l-2xl px-4 py-5 font-medium">
+                  {person.full_name}
+                </td>
+
+                <td className="px-4 py-5">{person.email}</td>
+                <td className="px-4 py-5">{person.department}</td>
+                <td className="px-4 py-5">{person.year}</td>
+                <td className="px-4 py-5">{person.role}</td>
+
+                <td className="px-4 py-5">
+                  <span
+                    className={`rounded-full px-4 py-2 text-xs font-semibold ${
+                      person.status === "confirmed"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-yellow-100 text-yellow-700"
+                    }`}
+                  >
+                    {person.status}
+                  </span>
+                </td>
+
+                <td className="rounded-r-2xl px-4 py-5">
+                  {person.ticket_sent ? "Sent" : "Not sent"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {filteredRegistrations.length === 0 && (
+          <p className="py-10 text-center text-[#5C4A3D]">
+            No registrations found.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
