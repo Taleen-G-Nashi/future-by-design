@@ -155,111 +155,178 @@ export default function AdminRegistrationsTable({
     URL.revokeObjectURL(url);
   }
 
+ async function confirmManually(registrationId: string) {
+  const response = await fetch("/api/admin-confirm", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      registrationId,
+    }),
+  });
+
+  if (!response.ok) {
+    const data = await response.json();
+    alert(data.error || "Could not confirm attendee.");
+    return;
+  }
+
+  window.location.reload();
+}
+
+async function resendTicket(registrationId: string) {
+  const response = await fetch("/api/admin-resend-ticket", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      registrationId,
+    }),
+  });
+
+  if (!response.ok) {
+    const data = await response.json();
+    alert(data.error || "Could not resend ticket.");
+    return;
+  }
+
+  alert("Ticket sent successfully.");
+  window.location.reload();
+}
+
+
   return (
-    <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-[0.35em] text-[#9B7653]">
-            Registrations
-          </p>
+  <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-6">
+    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p className="text-xs uppercase tracking-[0.35em] text-[#9B7653]">
+          Registrations
+        </p>
 
-          <h2 className="mt-2 font-serif text-4xl text-[#3D2B1F]">
-            Attendee List
-          </h2>
-        </div>
-
-        <button
-          type="button"
-          onClick={exportExcel}
-          className="rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
-        >
-          Export Excel
-        </button>
+        <h2 className="mt-2 font-serif text-4xl text-[#3D2B1F]">
+          Attendee List
+        </h2>
       </div>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        <input
-          type="text"
-          placeholder="Search name, email, department..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-        />
-
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-        >
-          <option value="all">All statuses</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="pending">Pending</option>
-        </select>
-
-        <select
-          value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-        >
-          <option value="all">All roles</option>
-          <option value="Student">Student</option>
-          <option value="Instructor">Instructor</option>
-          <option value="Guest">Guest</option>
-        </select>
-      </div>
-
-      <div className="mt-8 overflow-x-auto">
-        <table className="min-w-[1200px] w-full border-separate border-spacing-y-3 text-left text-sm">
-          <thead>
-            <tr className="text-xs uppercase tracking-wide text-[#9B7653]">
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Department</th>
-              <th className="px-4 py-3">Year</th>
-              <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Ticket</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {filteredRegistrations.map((person) => (
-              <tr key={person.id} className="bg-[#FBF8F3]">
-                <td className="rounded-l-2xl px-4 py-5 font-medium">
-                  {person.full_name}
-                </td>
-
-                <td className="px-4 py-5">{person.email}</td>
-                <td className="px-4 py-5">{person.department}</td>
-                <td className="px-4 py-5">{person.year}</td>
-                <td className="px-4 py-5">{person.role}</td>
-
-                <td className="px-4 py-5">
-                  <span
-                    className={`rounded-full px-4 py-2 text-xs font-semibold ${
-                      person.status === "confirmed"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-yellow-100 text-yellow-700"
-                    }`}
-                  >
-                    {person.status}
-                  </span>
-                </td>
-
-                <td className="rounded-r-2xl px-4 py-5">
-                  {person.ticket_sent ? "Sent" : "Not sent"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {filteredRegistrations.length === 0 && (
-          <p className="py-10 text-center text-[#5C4A3D]">
-            No registrations found.
-          </p>
-        )}
-      </div>
+      <button
+        type="button"
+        onClick={exportExcel}
+        className="rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
+      >
+        Export Excel
+      </button>
     </div>
-  );
+
+    <div className="mt-8 grid gap-4 md:grid-cols-3">
+      <input
+        type="text"
+        placeholder="Search name, email, department..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+      />
+
+      <select
+        value={statusFilter}
+        onChange={(e) => setStatusFilter(e.target.value)}
+        className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+      >
+        <option value="all">All statuses</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="pending">Pending</option>
+      </select>
+
+      <select
+        value={roleFilter}
+        onChange={(e) => setRoleFilter(e.target.value)}
+        className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+      >
+        <option value="all">All roles</option>
+        <option value="Student">Student</option>
+        <option value="Instructor">Instructor</option>
+        <option value="Guest">Guest</option>
+      </select>
+    </div>
+
+    <div className="mt-8 overflow-x-auto">
+      <table className="min-w-[1400px] w-full border-separate border-spacing-y-3 text-left text-sm">
+        <thead>
+          <tr className="text-xs uppercase tracking-wide text-[#9B7653]">
+            <th className="px-4 py-3">Name</th>
+            <th className="px-4 py-3">Email</th>
+            <th className="px-4 py-3">Department</th>
+            <th className="px-4 py-3">Year</th>
+            <th className="px-4 py-3">Role</th>
+            <th className="px-4 py-3">Status</th>
+            <th className="px-4 py-3">Ticket</th>
+            <th className="px-4 py-3">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {filteredRegistrations.map((person) => (
+            <tr key={person.id} className="bg-[#FBF8F3]">
+              <td className="rounded-l-2xl px-4 py-5 font-medium">
+                {person.full_name}
+              </td>
+
+              <td className="px-4 py-5">{person.email}</td>
+              <td className="px-4 py-5">{person.department}</td>
+              <td className="px-4 py-5">{person.year}</td>
+              <td className="px-4 py-5">{person.role}</td>
+
+              <td className="px-4 py-5">
+                <span
+                  className={`rounded-full px-4 py-2 text-xs font-semibold ${
+                    person.status === "confirmed"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-yellow-100 text-yellow-700"
+                  }`}
+                >
+                  {person.status}
+                </span>
+              </td>
+
+              <td className="px-4 py-5">
+                {person.ticket_sent ? "Sent" : "Not sent"}
+              </td>
+
+              <td className="rounded-r-2xl px-4 py-5">
+                <div className="flex gap-2">
+                  {person.status !== "confirmed" && (
+                    <button
+                      type="button"
+                      onClick={() => confirmManually(person.id)}
+                      className="rounded-full bg-[#3D2B1F] px-4 py-2 text-xs font-semibold text-[#F5EFE8]"
+                    >
+                      Confirm
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => resendTicket(person.id)}
+                    className="rounded-full border border-[#3D2B1F] px-4 py-2 text-xs font-semibold text-[#3D2B1F]"
+                  >
+                    Resend Ticket
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {filteredRegistrations.length === 0 && (
+        <p className="py-10 text-center text-[#5C4A3D]">
+          No registrations found.
+        </p>
+      )}
+    </div>
+  </div>
+);
 }

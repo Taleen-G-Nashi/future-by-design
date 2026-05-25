@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
 export async function POST(request: Request) {
-  const { adminPassword, fullName, email, department, year, role } =
-    await request.json();
+  const cookieStore = await cookies();
+  const isAuthorized = cookieStore.get("admin-auth")?.value === "true";
 
-  if (adminPassword !== process.env.ADMIN_PASSWORD) {
+  if (!isAuthorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const { fullName, email, department, year, role } = await request.json();
 
   const normalizedEmail = email.trim().toLowerCase();
 

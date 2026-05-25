@@ -2,11 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-export default function AdminAddAttendee({
-  adminPassword,
-}: {
-  adminPassword: string;
-}) {
+export default function AdminAddAttendee() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [department, setDepartment] = useState("");
@@ -28,7 +24,6 @@ export default function AdminAddAttendee({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        adminPassword,
         fullName,
         email,
         department,
@@ -40,10 +35,10 @@ export default function AdminAddAttendee({
     setLoading(false);
 
     if (!response.ok) {
-  const data = await response.json();
-  setMessage(data.error || "Could not add attendee.");
-  return;
-}
+      const data = await response.json();
+      setMessage(data.error || "Could not add attendee.");
+      return;
+    }
 
     setMessage("Attendee added successfully.");
 
@@ -62,9 +57,7 @@ export default function AdminAddAttendee({
         Manual Entry
       </p>
 
-      <h2 className="font-serif text-4xl text-[#3D2B1F]">
-        Add Attendee
-      </h2>
+      <h2 className="font-serif text-4xl text-[#3D2B1F]">Add Attendee</h2>
 
       <form onSubmit={handleAdd} className="mt-8 grid gap-5 md:grid-cols-2">
         <input
@@ -87,7 +80,7 @@ export default function AdminAddAttendee({
 
         <input
           type="text"
-          placeholder="Department"
+          placeholder="Department / Organization"
           value={department}
           onChange={(e) => setDepartment(e.target.value)}
           required
@@ -100,23 +93,25 @@ export default function AdminAddAttendee({
           required
           className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
         >
-          <option value="">Select year</option>
+          <option value="">Select year / category</option>
           <option value="First year">First year</option>
           <option value="Second year">Second year</option>
           <option value="Third year">Third year</option>
           <option value="Fourth year">Fourth year</option>
           <option value="Fifth year">Fifth year</option>
           <option value="Graduate">Graduate</option>
+          <option value="Guest">Guest</option>
+          <option value="Professional">Professional</option>
         </select>
 
         <select
-           value={role}
+          value={role}
           onChange={(e) => setRole(e.target.value)}
           className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
         >
-        <option value="Student">Student</option>
-        <option value="Instructor">Instructor</option>
-        <option value="Guest">Guest</option>
+          <option value="Student">Student</option>
+          <option value="Instructor">Instructor</option>
+          <option value="Guest">Guest</option>
         </select>
 
         <button

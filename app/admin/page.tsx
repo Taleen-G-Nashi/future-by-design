@@ -1,48 +1,18 @@
+import { cookies } from "next/headers";
 import { supabaseAdmin } from "../../lib/supabaseAdmin";
 import AdminAddAttendee from "../../components/AdminAddAttendee";
 import AdminRegistrationsTable from "../../components/AdminRegistrationsTable";
+import AdminLogin from "../../components/AdminLogin";
+import AdminLogoutButton from "../../components/AdminLogoutButton";
 
 export const dynamic = "force-dynamic";
 
-type AdminPageProps = {
-  searchParams: Promise<{
-    password?: string;
-  }>;
-};
-
-export default async function AdminPage({ searchParams }: AdminPageProps) {
-  const { password } = await searchParams;
-
-  const isAuthorized = password === process.env.ADMIN_PASSWORD;
+export default async function AdminPage() {
+  const cookieStore = await cookies();
+  const isAuthorized = cookieStore.get("admin-auth")?.value === "true";
 
   if (!isAuthorized) {
-    return (
-      <main className="min-h-screen bg-[#EAE0D5] px-6 py-32 text-[#3D2B1F]">
-        <div className="mx-auto max-w-md rounded-[28px] border border-[#D8C7B5] bg-[#F7F1EA] p-8 shadow-[0_20px_60px_rgba(61,43,31,0.08)]">
-          <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#9B7653]">
-            Admin Access
-          </p>
-
-          <h1 className="font-serif text-4xl">Enter Password</h1>
-
-          <form className="mt-8 space-y-5">
-            <input
-              type="password"
-              name="password"
-              placeholder="Admin password"
-              className="w-full rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-            />
-
-            <button
-              type="submit"
-              className="w-full rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8] shadow-md"
-            >
-              Open Dashboard
-            </button>
-          </form>
-        </div>
-      </main>
-    );
+    return <AdminLogin />;
   }
 
   const { data: registrations } = await supabaseAdmin
@@ -59,11 +29,19 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   return (
     <main className="min-h-screen bg-[#EAE0D5] px-6 py-24 text-[#3D2B1F]">
       <div className="mx-auto max-w-7xl">
-        <p className="mb-2 text-xs uppercase tracking-[0.35em] text-[#9B7653]">
-          Future By Design
-        </p>
+        <div className="flex items-start justify-between gap-6">
+          <div>
+            <p className="mb-2 text-xs uppercase tracking-[0.35em] text-[#9B7653]">
+              Future By Design
+            </p>
 
-        <h1 className="font-serif text-5xl">Admin Dashboard</h1>
+            <h1 className="font-serif text-5xl">Admin Dashboard</h1>
+          </div>
+
+          <div className="shrink-0">
+           <AdminLogoutButton />
+          </div>
+        </div>
 
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           <div className="rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-8">
@@ -88,7 +66,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           </div>
         </div>
 
-        <AdminAddAttendee adminPassword={password || ""} />
+        <AdminAddAttendee />
 
         <AdminRegistrationsTable registrations={registrations || []} />
       </div>
