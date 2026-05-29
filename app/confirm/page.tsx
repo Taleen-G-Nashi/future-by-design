@@ -41,13 +41,11 @@ export default async function ConfirmPage({
     );
   }
 
-  const isAlreadyConfirmed = registration.status === "confirmed";
-
-  if (isAlreadyConfirmed) {
+  if (registration.status === "confirmed") {
     return (
       <ConfirmationMessage
         title="Already confirmed"
-        message={`Hi ${registration.full_name}, your registration is already confirmed. Your ticket has already been issued.`}
+        message={`Hi ${registration.full_name}, your registration is already confirmed. Your official event ticket will be sent to your email once tickets are released.`}
         variant="success"
         registration={registration}
       />
@@ -71,14 +69,15 @@ export default async function ConfirmPage({
   }
 
   const { error: updateError } = await supabase
-  .from("registrations")
-  .update({
-    status: "confirmed",
-    confirmed_at: new Date().toISOString(),
-    confirmation_token: null,
-    confirmation_expires_at: null,
-  })
-  .eq("id", registration.id);
+    .from("registrations")
+    .update({
+      status: "confirmed",
+      confirmed_at: new Date().toISOString(),
+      confirmation_token: null,
+      confirmation_expires_at: null,
+      ticket_sent: false,
+    })
+    .eq("id", registration.id);
 
   if (updateError) {
     return (
@@ -90,39 +89,11 @@ export default async function ConfirmPage({
     );
   }
 
-  const ticketResponse = await fetch(
-    `${process.env.NEXT_PUBLIC_SITE_URL}/api/send-ticket`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: registration.email,
-        fullName: registration.full_name,
-        role: registration.role,
-      }),
-    }
-  );
-
-  if (ticketResponse.ok) {
-    await supabase
-      .from("registrations")
-      .update({
-        ticket_sent: true,
-      })
-      .eq("id", registration.id);
-  }
-
   return (
     <ConfirmationMessage
       title="Registration confirmed"
-      message={`Thank you, ${registration.full_name}. Your registration has been confirmed successfully.${
-        ticketResponse.ok
-          ? " Your ticket has been sent to your email."
-          : " However, we could not send your ticket email automatically. Please contact the event team."
-      }`}
-      variant={ticketResponse.ok ? "success" : "warning"}
+      message={`Thank you, ${registration.full_name}. Your registration has been confirmed successfully. Your official event ticket will be sent to your email once tickets are released.`}
+      variant="success"
       registration={{
         ...registration,
         status: "confirmed",
@@ -187,6 +158,9 @@ function ConfirmationMessage({
             </p>
             <p>
               <strong>Status:</strong> Confirmed
+            </p>
+            <p>
+              <strong>Ticket:</strong> To be sent later
             </p>
           </div>
         )}

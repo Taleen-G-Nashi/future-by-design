@@ -45,32 +45,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const ticketResponse = await fetch(
-    `${process.env.NEXT_PUBLIC_SITE_URL}/api/send-ticket`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: normalizedEmail,
-        fullName: fullName.trim(),
-        role,
-      }),
-    }
-  );
-
-  if (!ticketResponse.ok) {
-    return NextResponse.json(
-      { error: "Attendee was added, but ticket email could not be sent." },
-      { status: 500 }
-    );
-  }
-
-  await supabaseAdmin
-    .from("registrations")
-    .update({ ticket_sent: true })
-    .eq("email", normalizedEmail);
-
-  return NextResponse.json({ success: true });
+  return NextResponse.json({
+    success: true,
+    message:
+      "Attendee was added and confirmed. Ticket will be sent later once tickets are released.",
+  });
 }
