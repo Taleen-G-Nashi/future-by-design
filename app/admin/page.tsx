@@ -20,11 +20,41 @@ export default async function AdminPage() {
     .select("*")
     .order("created_at", { ascending: false });
 
-  const total = registrations?.length || 0;
-  const confirmed =
-    registrations?.filter((item) => item.status === "confirmed").length || 0;
-  const pending =
-    registrations?.filter((item) => item.status === "pending").length || 0;
+  const registrationList = registrations || [];
+
+  const total = registrationList.length;
+
+  const confirmed = registrationList.filter(
+    (item) => item.status === "confirmed"
+  ).length;
+
+  const pending = registrationList.filter(
+    (item) => item.status === "pending"
+  ).length;
+
+  const byDepartment = registrationList.reduce<Record<string, number>>(
+    (acc, item) => {
+      const department = item.department?.trim() || "Unknown";
+      acc[department] = (acc[department] || 0) + 1;
+      return acc;
+    },
+    {}
+  );
+
+  const byYear = registrationList.reduce<Record<string, number>>(
+    (acc, item) => {
+      const year = item.year?.trim() || "Unknown";
+      acc[year] = (acc[year] || 0) + 1;
+      return acc;
+    },
+    {}
+  );
+
+  const departmentEntries = Object.entries(byDepartment).sort(
+    (a, b) => b[1] - a[1]
+  );
+
+  const yearEntries = Object.entries(byYear).sort((a, b) => b[1] - a[1]);
 
   return (
     <main className="min-h-screen bg-[#EAE0D5] px-6 py-24 text-[#3D2B1F]">
@@ -39,7 +69,7 @@ export default async function AdminPage() {
           </div>
 
           <div className="shrink-0">
-           <AdminLogoutButton />
+            <AdminLogoutButton />
           </div>
         </div>
 
@@ -66,9 +96,73 @@ export default async function AdminPage() {
           </div>
         </div>
 
+        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+          <div className="rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-8">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm uppercase tracking-wide text-[#9B7653]">
+                By Department
+              </p>
+              <span className="rounded-full bg-[#EAE0D5] px-3 py-1 text-xs font-semibold text-[#5C4A3D]">
+                {departmentEntries.length} groups
+              </span>
+            </div>
+
+            <div className="mt-6 space-y-3">
+              {departmentEntries.length > 0 ? (
+                departmentEntries.map(([department, count]) => (
+                  <div
+                    key={department}
+                    className="flex items-center justify-between gap-4 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-3"
+                  >
+                    <span className="text-sm font-medium">{department}</span>
+                    <span className="rounded-full bg-[#3D2B1F] px-3 py-1 text-sm font-semibold text-[#F5EFE8]">
+                      {count}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-[#7A6758]">
+                  No registrations yet.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-8">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm uppercase tracking-wide text-[#9B7653]">
+                By Year
+              </p>
+              <span className="rounded-full bg-[#EAE0D5] px-3 py-1 text-xs font-semibold text-[#5C4A3D]">
+                {yearEntries.length} groups
+              </span>
+            </div>
+
+            <div className="mt-6 space-y-3">
+              {yearEntries.length > 0 ? (
+                yearEntries.map(([year, count]) => (
+                  <div
+                    key={year}
+                    className="flex items-center justify-between gap-4 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-3"
+                  >
+                    <span className="text-sm font-medium">{year}</span>
+                    <span className="rounded-full bg-[#3D2B1F] px-3 py-1 text-sm font-semibold text-[#F5EFE8]">
+                      {count}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-[#7A6758]">
+                  No registrations yet.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
         <AdminAddAttendee />
 
-        <AdminRegistrationsTable registrations={registrations || []} />
+        <AdminRegistrationsTable registrations={registrationList} />
       </div>
     </main>
   );
