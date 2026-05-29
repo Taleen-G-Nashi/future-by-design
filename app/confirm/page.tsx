@@ -71,12 +71,14 @@ export default async function ConfirmPage({
   }
 
   const { error: updateError } = await supabase
-    .from("registrations")
-    .update({
-      status: "confirmed",
-      confirmed_at: new Date().toISOString(),
-    })
-    .eq("id", registration.id);
+  .from("registrations")
+  .update({
+    status: "confirmed",
+    confirmed_at: new Date().toISOString(),
+    confirmation_token: null,
+    confirmation_expires_at: null,
+  })
+  .eq("id", registration.id);
 
   if (updateError) {
     return (
