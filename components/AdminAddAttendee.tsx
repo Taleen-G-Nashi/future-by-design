@@ -26,6 +26,7 @@ const nonStudentCategories = ["Instructor", "Staff", "Guest", "Other"];
 export default function AdminAddAttendee() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [department, setDepartment] = useState("");
   const [year, setYear] = useState("");
   const [role, setRole] = useState("Student");
@@ -54,6 +55,7 @@ export default function AdminAddAttendee() {
       body: JSON.stringify({
         fullName,
         email,
+        phone,
         department,
         year,
         role,
@@ -72,6 +74,7 @@ export default function AdminAddAttendee() {
 
     setFullName("");
     setEmail("");
+    setPhone("");
     setDepartment("");
     setYear("");
     setRole("Student");
@@ -102,6 +105,16 @@ export default function AdminAddAttendee() {
           placeholder="Email address"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          required
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+        />
+
+        <input
+          type="tel"
+          inputMode="tel"
+          placeholder="Phone number"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
           required
           className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
         />

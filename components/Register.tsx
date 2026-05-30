@@ -28,12 +28,14 @@ export default function Register() {
   const [role, setRole] = useState("Student");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [department, setDepartment] = useState("");
   const [year, setYear] = useState("");
 
   const [errors, setErrors] = useState({
     fullName: "",
     email: "",
+    phone: "",
     department: "",
     year: "",
   });
@@ -72,6 +74,7 @@ export default function Register() {
     const newErrors = {
       fullName: "",
       email: "",
+      phone: "",
       department: "",
       year: "",
     };
@@ -87,6 +90,14 @@ export default function Register() {
       email.toLowerCase() !== "nashitaleen@gmail.com"
     ) {
       newErrors.email = "Please use your BAU email address.";
+    }
+
+    const phoneDigits = phone.replace(/\D/g, "");
+
+    if (!phone.trim()) {
+      newErrors.phone = "Phone number is required.";
+    } else if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      newErrors.phone = "Please enter a valid phone number.";
     }
 
     if (!department) {
@@ -126,6 +137,7 @@ export default function Register() {
       {
         full_name: fullName.trim(),
         email: email.trim().toLowerCase(),
+        phone: phone.trim(),
         department,
         year,
         role,
@@ -180,6 +192,7 @@ export default function Register() {
           .from("registrations")
           .update({
             full_name: fullName.trim(),
+            phone: phone.trim(),
             department,
             year,
             role,
@@ -270,6 +283,7 @@ export default function Register() {
 
     setFullName("");
     setEmail("");
+    setPhone("");
     setDepartment("");
     setYear("");
     setRole("Student");
@@ -403,9 +417,7 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Full name
-              </label>
+              <label className="mb-2 block text-sm font-medium">Full name</label>
               <input
                 type="text"
                 placeholder="Your full name"
@@ -435,6 +447,23 @@ export default function Register() {
               />
               {errors.email && (
                 <p className="mt-2 text-sm text-red-700">{errors.email}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium">
+                Phone number
+              </label>
+              <input
+                type="tel"
+                inputMode="tel"
+                placeholder="+961 03 123 456"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-4 outline-none focus:border-[#9B7653]"
+              />
+              {errors.phone && (
+                <p className="mt-2 text-sm text-red-700">{errors.phone}</p>
               )}
             </div>
 

@@ -7,6 +7,7 @@ type Registration = {
   id: string;
   full_name: string;
   email: string;
+  phone?: string | null;
   department: string;
   year: string;
   role: string;
@@ -26,24 +27,29 @@ export default function AdminRegistrationsTable({
   const [roleFilter, setRoleFilter] = useState("all");
 
   const filteredRegistrations = useMemo(() => {
-    return registrations.filter((person) => {
-      const matchesSearch =
-        person.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-        person.email?.toLowerCase().includes(search.toLowerCase()) ||
-        person.department?.toLowerCase().includes(search.toLowerCase());
+    return registrations
+      .filter((person) => {
+        const query = search.toLowerCase();
 
-      const matchesStatus =
-        statusFilter === "all" || person.status === statusFilter;
+        const matchesSearch =
+          person.full_name?.toLowerCase().includes(query) ||
+          person.email?.toLowerCase().includes(query) ||
+          person.phone?.toLowerCase().includes(query) ||
+          person.department?.toLowerCase().includes(query);
 
-      const matchesRole = roleFilter === "all" || person.role === roleFilter;
+        const matchesStatus =
+          statusFilter === "all" || person.status === statusFilter;
 
-      return matchesSearch && matchesStatus && matchesRole;
-    }).sort((a, b) => {
-  const lastNameA = a.full_name.trim().split(" ").at(-1) || "";
-  const lastNameB = b.full_name.trim().split(" ").at(-1) || "";
+        const matchesRole = roleFilter === "all" || person.role === roleFilter;
 
-  return lastNameA.localeCompare(lastNameB);
-});
+        return matchesSearch && matchesStatus && matchesRole;
+      })
+      .sort((a, b) => {
+        const lastNameA = a.full_name.trim().split(" ").at(-1) || "";
+        const lastNameB = b.full_name.trim().split(" ").at(-1) || "";
+
+        return lastNameA.localeCompare(lastNameB);
+      });
   }, [registrations, search, statusFilter, roleFilter]);
 
   async function exportExcel() {
@@ -53,6 +59,7 @@ export default function AdminRegistrationsTable({
     sheet.columns = [
       { header: "Name", key: "full_name", width: 25 },
       { header: "Email", key: "email", width: 35 },
+      { header: "Phone", key: "phone", width: 20 },
       { header: "Department", key: "department", width: 25 },
       { header: "Year", key: "year", width: 18 },
       { header: "Role", key: "role", width: 16 },
@@ -66,6 +73,7 @@ export default function AdminRegistrationsTable({
       sheet.addRow({
         full_name: person.full_name,
         email: person.email,
+        phone: person.phone || "",
         department: person.department,
         year: person.year,
         role: person.role,
@@ -155,178 +163,175 @@ export default function AdminRegistrationsTable({
     URL.revokeObjectURL(url);
   }
 
- async function confirmManually(registrationId: string) {
-  const response = await fetch("/api/admin-confirm", {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      registrationId,
-    }),
-  });
+  async function confirmManually(registrationId: string) {
+    const response = await fetch("/api/admin-confirm", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        registrationId,
+      }),
+    });
 
-  if (!response.ok) {
-    const data = await response.json();
-    alert(data.error || "Could not confirm attendee.");
-    return;
+    if (!response.ok) {
+      const data = await response.json();
+      alert(data.error || "Could not confirm attendee.");
+      return;
+    }
+
+    window.location.reload();
   }
-
-  window.location.reload();
-}
-
-async function resendTicket(registrationId: string) {
-  const response = await fetch("/api/admin-resend-ticket", {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      registrationId,
-    }),
-  });
-
-  if (!response.ok) {
-    const data = await response.json();
-    alert(data.error || "Could not resend ticket.");
-    return;
-  }
-
-  alert("Ticket sent successfully.");
-  window.location.reload();
-}
-
 
   return (
-  <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-6">
-    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div>
-        <p className="text-xs uppercase tracking-[0.35em] text-[#9B7653]">
-          Registrations
-        </p>
+    <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-[0.35em] text-[#9B7653]">
+            Registrations
+          </p>
 
-        <h2 className="mt-2 font-serif text-4xl text-[#3D2B1F]">
-          Attendee List
-        </h2>
+          <h2 className="mt-2 font-serif text-4xl text-[#3D2B1F]">
+            Attendee List
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={exportExcel}
+          className="rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
+        >
+          Export Excel
+        </button>
       </div>
 
-      <button
-        type="button"
-        onClick={exportExcel}
-        className="rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
-      >
-        Export Excel
-      </button>
-    </div>
+      <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <input
+          type="text"
+          placeholder="Search name, email, phone, department..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+        />
 
-    <div className="mt-8 grid gap-4 md:grid-cols-3">
-      <input
-        type="text"
-        placeholder="Search name, email, department..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-      />
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+        >
+          <option value="all">All statuses</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="pending">Pending</option>
+        </select>
 
-      <select
-        value={statusFilter}
-        onChange={(e) => setStatusFilter(e.target.value)}
-        className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-      >
-        <option value="all">All statuses</option>
-        <option value="confirmed">Confirmed</option>
-        <option value="pending">Pending</option>
-      </select>
+        <select
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+        >
+          <option value="all">All roles</option>
+          <option value="Student">Student</option>
+          <option value="Instructor">Instructor</option>
+          <option value="Guest">Guest</option>
+        </select>
+      </div>
 
-      <select
-        value={roleFilter}
-        onChange={(e) => setRoleFilter(e.target.value)}
-        className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-      >
-        <option value="all">All roles</option>
-        <option value="Student">Student</option>
-        <option value="Instructor">Instructor</option>
-        <option value="Guest">Guest</option>
-      </select>
-    </div>
-
-    <div className="mt-8 overflow-x-auto">
-      <table className="min-w-[1400px] w-full border-separate border-spacing-y-3 text-left text-sm">
-        <thead>
-          <tr className="text-xs uppercase tracking-wide text-[#9B7653]">
-            <th className="px-4 py-3">Name</th>
-            <th className="px-4 py-3">Email</th>
-            <th className="px-4 py-3">Department</th>
-            <th className="px-4 py-3">Year</th>
-            <th className="px-4 py-3">Role</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Ticket</th>
-            <th className="px-4 py-3">Actions</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {filteredRegistrations.map((person) => (
-            <tr key={person.id} className="bg-[#FBF8F3]">
-              <td className="rounded-l-2xl px-4 py-5 font-medium">
-                {person.full_name}
-              </td>
-
-              <td className="px-4 py-5">{person.email}</td>
-              <td className="px-4 py-5">{person.department}</td>
-              <td className="px-4 py-5">{person.year}</td>
-              <td className="px-4 py-5">{person.role}</td>
-
-              <td className="px-4 py-5">
-                <span
-                  className={`rounded-full px-4 py-2 text-xs font-semibold ${
-                    person.status === "confirmed"
-                      ? "bg-green-100 text-green-700"
-                      : "bg-yellow-100 text-yellow-700"
-                  }`}
-                >
-                  {person.status}
-                </span>
-              </td>
-
-              <td className="px-4 py-5">
-                {person.ticket_sent ? "Sent" : "Not sent"}
-              </td>
-
-              <td className="rounded-r-2xl px-4 py-5">
-                <div className="flex gap-2">
-                  {person.status !== "confirmed" && (
-                    <button
-                      type="button"
-                      onClick={() => confirmManually(person.id)}
-                      className="rounded-full bg-[#3D2B1F] px-4 py-2 text-xs font-semibold text-[#F5EFE8]"
-                    >
-                      Confirm
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => resendTicket(person.id)}
-                    className="rounded-full border border-[#3D2B1F] px-4 py-2 text-xs font-semibold text-[#3D2B1F]"
-                  >
-                    Resend Ticket
-                  </button>
-                </div>
-              </td>
+      <div className="mt-8 overflow-x-auto">
+        <table className="w-full min-w-[1500px] border-separate border-spacing-y-3 text-left text-sm">
+          <thead>
+            <tr className="text-xs uppercase tracking-wide text-[#9B7653]">
+              <th className="px-4 py-3">Name</th>
+              <th className="px-4 py-3">Email</th>
+              <th className="px-4 py-3">Phone</th>
+              <th className="px-4 py-3">Department</th>
+              <th className="px-4 py-3">Year</th>
+              <th className="px-4 py-3">Role</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Ticket</th>
+              <th className="px-4 py-3">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
 
-      {filteredRegistrations.length === 0 && (
-        <p className="py-10 text-center text-[#5C4A3D]">
-          No registrations found.
-        </p>
-      )}
+          <tbody>
+            {filteredRegistrations.map((person) => (
+              <tr key={person.id} className="bg-[#FBF8F3]">
+                <td className="rounded-l-2xl px-4 py-5 font-medium">
+                  {person.full_name}
+                </td>
+
+                <td className="px-4 py-5">{person.email}</td>
+                <td className="px-4 py-5">{person.phone || "—"}</td>
+                <td className="px-4 py-5">{person.department}</td>
+                <td className="px-4 py-5">{person.year}</td>
+                <td className="px-4 py-5">{person.role}</td>
+
+                <td className="px-4 py-5">
+                  <span
+                    className={`rounded-full px-4 py-2 text-xs font-semibold ${
+                      person.status === "confirmed"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-yellow-100 text-yellow-700"
+                    }`}
+                  >
+                    {person.status}
+                  </span>
+                </td>
+
+                <td className="px-4 py-5">
+                  <span
+                    className={`rounded-full px-4 py-2 text-xs font-semibold ${
+                      person.ticket_sent
+                        ? "bg-green-100 text-green-700"
+                        : person.status === "confirmed"
+                        ? "bg-blue-100 text-blue-700"
+                        : "bg-yellow-100 text-yellow-700"
+                    }`}
+                  >
+                    {person.ticket_sent
+                      ? "Sent"
+                      : person.status === "confirmed"
+                      ? "Pending release"
+                      : "Awaiting confirmation"}
+                  </span>
+                </td>
+
+                <td className="rounded-r-2xl px-4 py-5">
+                  <div className="flex gap-2">
+                    {person.status !== "confirmed" && (
+                      <button
+                        type="button"
+                        onClick={() => confirmManually(person.id)}
+                        className="rounded-full bg-[#3D2B1F] px-4 py-2 text-xs font-semibold text-[#F5EFE8]"
+                      >
+                        Confirm
+                      </button>
+                    )}
+
+                    {person.status === "confirmed" && !person.ticket_sent && (
+                      <span className="rounded-full border border-[#B79B7B] px-4 py-2 text-xs font-semibold text-[#7A6758]">
+                        Ticket later
+                      </span>
+                    )}
+
+                    {person.ticket_sent && (
+                      <span className="rounded-full border border-green-300 px-4 py-2 text-xs font-semibold text-green-700">
+                        Ticket sent
+                      </span>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {filteredRegistrations.length === 0 && (
+          <p className="py-10 text-center text-[#5C4A3D]">
+            No registrations found.
+          </p>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
 }
