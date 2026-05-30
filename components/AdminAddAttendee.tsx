@@ -2,6 +2,27 @@
 
 import { useState, type FormEvent } from "react";
 
+const departments = [
+  "Architecture",
+  "Business",
+  "Engineering",
+  "Law",
+  "Health Sciences",
+  "Arts and Sciences",
+  "Other",
+];
+
+const studentYears = [
+  "First year",
+  "Second year",
+  "Third year",
+  "Fourth year",
+  "Fifth year",
+  "Graduate",
+];
+
+const nonStudentCategories = ["Instructor", "Staff", "Guest", "Other"];
+
 export default function AdminAddAttendee() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -11,6 +32,13 @@ export default function AdminAddAttendee() {
 
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const yearOptions = role === "Student" ? studentYears : nonStudentCategories;
+
+  function handleRoleChange(nextRole: string) {
+    setRole(nextRole);
+    setYear("");
+  }
 
   async function handleAdd(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,7 +68,7 @@ export default function AdminAddAttendee() {
       return;
     }
 
-    setMessage("Attendee added successfully.");
+    setMessage("Attendee added successfully. Ticket will be sent later.");
 
     setFullName("");
     setEmail("");
@@ -78,14 +106,19 @@ export default function AdminAddAttendee() {
           className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
         />
 
-        <input
-          type="text"
-          placeholder="Department / Organization"
+        <select
           value={department}
           onChange={(e) => setDepartment(e.target.value)}
           required
           className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-        />
+        >
+          <option value="">Select department</option>
+          {departments.map((departmentOption) => (
+            <option key={departmentOption} value={departmentOption}>
+              {departmentOption}
+            </option>
+          ))}
+        </select>
 
         <select
           value={year}
@@ -93,20 +126,19 @@ export default function AdminAddAttendee() {
           required
           className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
         >
-          <option value="">Select year / category</option>
-          <option value="First year">First year</option>
-          <option value="Second year">Second year</option>
-          <option value="Third year">Third year</option>
-          <option value="Fourth year">Fourth year</option>
-          <option value="Fifth year">Fifth year</option>
-          <option value="Graduate">Graduate</option>
-          <option value="Guest">Guest</option>
-          <option value="Professional">Professional</option>
+          <option value="">
+            {role === "Student" ? "Select year" : "Select category"}
+          </option>
+          {yearOptions.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
         </select>
 
         <select
           value={role}
-          onChange={(e) => setRole(e.target.value)}
+          onChange={(e) => handleRoleChange(e.target.value)}
           className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
         >
           <option value="Student">Student</option>
@@ -117,9 +149,12 @@ export default function AdminAddAttendee() {
         <button
           type="submit"
           disabled={loading}
-          className="rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8] shadow-md disabled:opacity-70"
+          className="inline-flex items-center justify-center gap-3 rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8] shadow-md disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {loading ? "Adding..." : "Add Attendee"}
+          {loading && (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#F5EFE8]/40 border-t-[#F5EFE8]" />
+          )}
+          <span>{loading ? "Adding..." : "Add Attendee"}</span>
         </button>
       </form>
 

@@ -3,6 +3,27 @@
 import { type FormEvent, useState } from "react";
 import { supabase } from "../lib/supabase";
 
+const departments = [
+  "Architecture",
+  "Business",
+  "Engineering",
+  "Law",
+  "Health Sciences",
+  "Arts and Sciences",
+  "Other",
+];
+
+const studentYears = [
+  "First year",
+  "Second year",
+  "Third year",
+  "Fourth year",
+  "Fifth year",
+  "Graduate",
+];
+
+const instructorCategories = ["Instructor", "Staff", "Guest", "Other"];
+
 export default function Register() {
   const [role, setRole] = useState("Student");
   const [fullName, setFullName] = useState("");
@@ -26,12 +47,23 @@ export default function Register() {
   const [canResendConfirmation, setCanResendConfirmation] = useState(false);
   const [resendEmail, setResendEmail] = useState("");
 
+  const yearOptions = role === "Student" ? studentYears : instructorCategories;
+
   function showMessage(
     message: string,
     type: "success" | "warning" | "error" | "info" = "info"
   ) {
     setSuccessMessage(message);
     setMessageType(type);
+  }
+
+  function handleRoleChange(nextRole: string) {
+    setRole(nextRole);
+    setYear("");
+    setErrors((prev) => ({
+      ...prev,
+      year: "",
+    }));
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -57,12 +89,15 @@ export default function Register() {
       newErrors.email = "Please use your BAU email address.";
     }
 
-    if (!department.trim()) {
-      newErrors.department = "Department is required.";
+    if (!department) {
+      newErrors.department = "Please select your department.";
     }
 
     if (!year) {
-      newErrors.year = "Please select your year.";
+      newErrors.year =
+        role === "Student"
+          ? "Please select your year."
+          : "Please select your category.";
     }
 
     setErrors(newErrors);
@@ -91,7 +126,7 @@ export default function Register() {
       {
         full_name: fullName.trim(),
         email: email.trim().toLowerCase(),
-        department: department.trim(),
+        department,
         year,
         role,
         status: "pending",
@@ -145,7 +180,7 @@ export default function Register() {
           .from("registrations")
           .update({
             full_name: fullName.trim(),
-            department: department.trim(),
+            department,
             year,
             role,
             confirmation_token: newConfirmationToken,
@@ -343,7 +378,7 @@ export default function Register() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => setRole("Student")}
+                  onClick={() => handleRoleChange("Student")}
                   className={`rounded-full border px-4 py-3 text-sm font-medium transition ${
                     role === "Student"
                       ? "border-[#3D2B1F] bg-[#3D2B1F] text-[#F5EFE8]"
@@ -355,7 +390,7 @@ export default function Register() {
 
                 <button
                   type="button"
-                  onClick={() => setRole("Instructor")}
+                  onClick={() => handleRoleChange("Instructor")}
                   className={`rounded-full border px-4 py-3 text-sm font-medium transition ${
                     role === "Instructor"
                       ? "border-[#3D2B1F] bg-[#3D2B1F] text-[#F5EFE8]"
@@ -368,7 +403,9 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Full name</label>
+              <label className="mb-2 block text-sm font-medium">
+                Full name
+              </label>
               <input
                 type="text"
                 placeholder="Your full name"
@@ -402,14 +439,21 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Department</label>
-              <input
-                type="text"
-                placeholder="Architecture, Law, Business..."
+              <label className="mb-2 block text-sm font-medium">
+                Department
+              </label>
+              <select
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
                 className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-4 outline-none focus:border-[#9B7653]"
-              />
+              >
+                <option value="">Select department</option>
+                {departments.map((departmentOption) => (
+                  <option key={departmentOption} value={departmentOption}>
+                    {departmentOption}
+                  </option>
+                ))}
+              </select>
               {errors.department && (
                 <p className="mt-2 text-sm text-red-700">
                   {errors.department}
@@ -418,19 +462,22 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Year</label>
+              <label className="mb-2 block text-sm font-medium">
+                {role === "Student" ? "Year" : "Category"}
+              </label>
               <select
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
                 className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-4 outline-none focus:border-[#9B7653]"
               >
-                <option value="">Select year</option>
-                <option value="First year">First year</option>
-                <option value="Second year">Second year</option>
-                <option value="Third year">Third year</option>
-                <option value="Fourth year">Fourth year</option>
-                <option value="Fifth year">Fifth year</option>
-                <option value="Graduate">Graduate</option>
+                <option value="">
+                  {role === "Student" ? "Select year" : "Select category"}
+                </option>
+                {yearOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
               </select>
               {errors.year && (
                 <p className="mt-2 text-sm text-red-700">{errors.year}</p>
