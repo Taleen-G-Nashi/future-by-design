@@ -39,7 +39,7 @@ export default function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="border-t border-[#D8C7B5] px-6 py-24">
+    <section id="faq" className="border-t border-[#D8C7B5] px-6 py-12 md:py-24">
       <div className="mx-auto max-w-5xl">
         <div className="mb-14 text-center">
           <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#9B7653]">
@@ -63,9 +63,9 @@ export default function FAQ() {
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? null : index)}
-                  className="flex w-full items-center justify-between gap-6 py-6 text-left"
+                  className="flex w-full items-center justify-between gap-4 py-3 text-left md:gap-6 md:py-6"
                 >
-                  <span className="font-serif text-2xl text-[#3D2B1F]">
+                  <span className="font-serif text-xl text-[#3D2B1F] md:text-2xl">
                     {faq.question}
                   </span>
 
@@ -75,7 +75,7 @@ export default function FAQ() {
                 </button>
 
                 {isOpen && (
-                  <p className="pb-6 leading-7 text-[#5C4A3D]">
+                  <p className="pb-4 text-sm leading-6 text-[#5C4A3D] md:pb-6 md:text-base md:leading-7">
                     {faq.answer}
                   </p>
                 )}

@@ -2,7 +2,7 @@ export default function Contact() {
   return (
     <section
       id="contact"
-      className="border-t border-[#D8C7B5] px-6 py-24"
+      className="border-t border-[#D8C7B5] px-6 py-12 md:py-24"
     >
       <div className="mx-auto max-w-4xl rounded-[32px] border border-[#D8C7B5] bg-[#F7F1EA]/70 px-8 py-14 text-center shadow-[0_10px_35px_rgba(61,43,31,0.04)] md:px-16">
         
@@ -22,7 +22,7 @@ export default function Contact() {
         <a
             href="mailto:futurebydesignforum@outlook.com"
             className="mt-10 inline-block max-w-full rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-4 py-4 text-[10px] font-semibold uppercase tracking-normal text-[#F5EFE8] shadow-md transition duration-300 hover:scale-105 hover:bg-[#5C4A3D] sm:px-8 sm:text-sm sm:tracking-wide"
-            >
+        >
         futurebydesignforum@outlook.com
         </a>
       </div>

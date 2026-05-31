@@ -2,7 +2,7 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="relative min-h-screen overflow-hidden bg-[#EAE0D5] px-8 pt-28 md:pt-36 pb-20 flex items-center"
+      className="relative flex min-h-[78vh] items-center overflow-hidden bg-[#EAE0D5] px-6 pb-14 pt-24 md:min-h-screen md:px-8 md:pb-20 md:pt-36"
     >
       {/* Right-side image */}
       <div className="absolute right-0 top-0 h-full w-full md:w-[55%] opacity-20 md:opacity-100">
@@ -48,6 +48,10 @@ export default function Hero() {
         <p className="mt-5 max-w-md mx-auto md:mx-0 text-sm md:text-base leading-7 text-[#5C4A3D]">
           Real stories. Bold ideas. Lasting impact.
         </p>
+
+        <p className="mx-auto mt-6 max-w-md text-sm font-medium leading-7 text-[#3D2B1F] md:mx-0 md:text-base">
+  June 24, 2026 · 10:00 AM · BAU Beirut Campus
+</p>
 
         <a
           href="#register"

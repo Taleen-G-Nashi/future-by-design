@@ -2,28 +2,28 @@ import SpeakerCard from "./SpeakerCard";
 
 const speakers = [
   {
-    theme: "Women in Law",
+    theme: "Women in Law & Justice",
     name: "Dr. Hidab Zebian",
     image: "/images/hidab.jpg",
     icon: "⚖️",
   },
   {
-    theme: "Women in Leadership",
-    name: "Rola Tabesh Jaroudi",
+    theme: "Women in Public Leadership",
+    name: "Rola Tabesh",
     image: "/images/rola.jpg",
     icon: "✦",
   },
   {
-    theme: "Women in Civic Action",
-    name: "Kholoud Wattar Kassem",
-    image: "/images/kholoud.jpg",
-    icon: "♡",
+    theme: "Women in Healthcare & Business Leadership",
+    name: "Hanadi Nahas",
+    image: "/images/hanadi.jpg",
+    icon: "⌂",
   },
   {
-    theme: "Women in Architecture",
-    name: "Mona ElHallak",
-    image: "/images/mona.jpg",
-    icon: "⌂",
+    theme: "Women in Architecture & Community Design",
+    name: "Sarah Kattan",
+    image: "/images/sarah.jpg",
+    icon: "♡",
   },
   {
     theme: "Women in Business",
@@ -35,9 +35,9 @@ const speakers = [
 
 export default function Speakers() {
   return (
-    <section id="speakers" className="px-6 py-24 border-t border-[#D8C7B5]">
+   <section id="speakers" className="border-t border-[#D8C7B5] px-4 py-12 md:px-6 md:py-24">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-14 text-center">
+        <div className="mb-8 text-center md:mb-14">
           <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#9B7653]">
             Meet Our Speakers
           </p>

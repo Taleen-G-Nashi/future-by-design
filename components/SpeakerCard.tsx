@@ -14,11 +14,11 @@ export default function SpeakerCard({
   return (
     <div className="rounded-[26px] border border-[#D8C7B5] bg-[#F5EFE8]/70 px-2 py-6 text-center shadow-[0_10px_35px_rgba(61,43,31,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(61,43,31,0.1)] sm:px-5 sm:py-8">
       <div className="relative mx-auto mb-8 h-28 w-28 sm:h-36 sm:w-36 md:h-40 md:w-40">
-        <img
-          src={image}
-          alt={name}
-          className="h-full w-full rounded-full border-4 border-[#EFE5DA] object-cover grayscale"
-        />
+       <img
+  src={image}
+  alt={name}
+  className="h-full w-full rounded-full border-4 border-[#EFE5DA] object-cover"
+/>
 
         <div className="absolute -bottom-6 left-1/2 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-[#B79B7B] bg-[#F5EFE8] text-2xl text-[#9B7653] shadow-sm sm:h-16 sm:w-16 sm:text-3xl">
           {icon}

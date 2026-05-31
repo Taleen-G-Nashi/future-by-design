@@ -8,21 +8,21 @@ const themes = [
 
 export default function Themes() {
   return (
-    <section id="themes" className="px-8 py-24 border-t border-[#D8C7B5]">
+   <section id="themes" className="border-t border-[#D8C7B5] px-4 py-12 md:px-8 md:py-24">
       <div className="max-w-6xl mx-auto text-center">
         <p className="uppercase tracking-[0.3em] text-sm text-[#B79B7B] mb-4">
           Themes
         </p>
 
-        <h2 className="text-4xl md:text-5xl lg:text-6xl font-serif mb-14 leading-tight">
-          Five Conversations. One Future.
+<h2 className="mb-8 font-serif text-4xl leading-tight md:mb-14 md:text-5xl lg:text-6xl">
+            Five Conversations. One Future.
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
           {themes.map((theme) => (
             <div
               key={theme}
-              className="border border-[#D8C7B5] bg-[#EFE5DA] px-6 py-12 min-h-[260px] flex items-center justify-center"
+              className="flex min-h-[140px] items-center justify-center border border-[#D8C7B5] bg-[#EFE5DA] px-5 py-8 md:min-h-[260px] md:px-6 md:py-12"
             >
               <h3 className="font-serif text-2xl leading-snug">{theme}</h3>
             </div>

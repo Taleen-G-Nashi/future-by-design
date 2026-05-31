@@ -6,6 +6,7 @@ const navItems = [
   { label: "Home", href: "home" },
   { label: "Speakers", href: "speakers" },
   { label: "Student Guide", href: "student-guide" },
+  {label: "FAQ", href: "faq"},
   { label: "Register", href: "register" },
 ];
 
@@ -34,14 +35,29 @@ export default function Navbar() {
   }, []);
 
   return (
-    <nav className="fixed top-0 left-0 z-[9999] w-full bg-[#EAE0D5]/85 backdrop-blur-md border-b border-[#D8C7B5]/40 shadow-[0_10px_40px_rgba(61,43,31,0.04)]">
-      <div className="relative flex items-center justify-between px-6 md:px-10 py-5">
-        <a href="#home" className="text-xl sm:text-2xl md:text-3xl font-serif">
-          Future By Design
+    <nav className="fixed left-0 top-0 z-[9999] w-full border-b border-[#D8C7B5]/40 bg-[#EAE0D5]/85 shadow-[0_10px_40px_rgba(61,43,31,0.04)] backdrop-blur-md">
+      <div className="relative mx-auto flex h-[82px] max-h-[82px] w-full items-center justify-between px-6 md:px-10">
+        <a
+          href="#home"
+          className="flex w-[145px] flex-col items-start leading-none sm:w-[165px]"
+        >
+      
+
+          <img
+            src="/images/bau-logo.jpg"
+            alt="Beirut Arab University logo"
+            style={{
+              width: "120px",
+              maxWidth: "120px",
+              height: "auto",
+              display: "block",
+              marginTop: "4px",
+            }}
+          />
         </a>
 
         {/* Desktop Menu */}
-        <div className="hidden sm:flex items-center gap-4 md:gap-8 text-xs md:text-sm uppercase tracking-wide">
+        <div className="hidden items-center gap-4 text-xs uppercase tracking-wide sm:flex md:gap-8 md:text-sm">
           {navItems.map((item) => {
             const isRegister = item.label === "Register";
 
@@ -51,10 +67,10 @@ export default function Navbar() {
                 href={`#${item.href}`}
                 className={
                   isRegister
-                    ? "px-4 md:px-6 py-2 md:py-3 bg-[#3D2B1F] text-[#F5EFE8] rounded-full border border-[#3D2B1F] hover:bg-[#5C4A3D] transition duration-300 shadow-md hover:scale-105 whitespace-nowrap"
-                    : `pb-1 whitespace-nowrap transition ${
+                    ? "whitespace-nowrap rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-4 py-2 text-[#F5EFE8] shadow-md transition duration-300 hover:scale-105 hover:bg-[#5C4A3D] md:px-6 md:py-3"
+                    : `whitespace-nowrap pb-1 transition ${
                         activeSection === item.href
-                          ? "text-[#9B7653] border-b border-[#9B7653]"
+                          ? "border-b border-[#9B7653] text-[#9B7653]"
                           : "text-[#3D2B1F] hover:text-[#9B7653]"
                       }`
                 }
@@ -69,7 +85,7 @@ export default function Navbar() {
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="relative z-[10000] sm:hidden flex flex-col gap-1.5 p-2"
+          className="relative z-[10000] ml-auto flex flex-col gap-1.5 p-2 sm:hidden"
           aria-label="Toggle menu"
         >
           <span className="block h-[2px] w-7 bg-[#3D2B1F]" />
@@ -80,7 +96,7 @@ export default function Navbar() {
 
       {/* Mobile Dropdown */}
       {menuOpen && (
-        <div className="sm:hidden absolute top-full left-0 z-[9999] w-full bg-[#EAE0D5]/98 backdrop-blur-md border-b border-[#D8C7B5]/40 px-6 py-6 shadow-lg">
+        <div className="absolute left-0 top-full z-[9999] w-full border-b border-[#D8C7B5]/40 bg-[#EAE0D5]/98 px-6 py-6 shadow-lg backdrop-blur-md sm:hidden">
           <div className="flex flex-col gap-5 text-sm uppercase tracking-wide">
             {navItems.map((item) => {
               const isRegister = item.label === "Register";
@@ -92,9 +108,9 @@ export default function Navbar() {
                   onClick={() => setMenuOpen(false)}
                   className={
                     isRegister
-                      ? "w-fit px-6 py-3 bg-[#3D2B1F] text-[#F5EFE8] rounded-full border border-[#3D2B1F] shadow-md"
+                      ? "w-fit rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-3 text-[#F5EFE8] shadow-md"
                       : activeSection === item.href
-                      ? "w-fit text-[#9B7653] border-b border-[#9B7653]"
+                      ? "w-fit border-b border-[#9B7653] text-[#9B7653]"
                       : "w-fit text-[#3D2B1F]"
                   }
                 >

@@ -17,7 +17,7 @@ export default function StudentGuide() {
   return (
     <section
       id="student-guide"
-      className="border-t border-[#D8C7B5] px-6 py-24"
+      className="border-t border-[#D8C7B5] px-6 py-12 md:py-24"
     >
       <div className="mx-auto max-w-7xl">
         
@@ -37,17 +37,17 @@ export default function StudentGuide() {
           {guideItems.map((item) => (
             <div
               key={item.title}
-              className="rounded-[28px] border border-[#D8C7B5] bg-[#F7F1EA]/70 px-8 py-10 shadow-[0_10px_35px_rgba(61,43,31,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(61,43,31,0.08)]"
+              className="rounded-[28px] border border-[#D8C7B5] bg-[#F7F1EA]/70 px-6 py-6 shadow-[0_10px_35px_rgba(61,43,31,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(61,43,31,0.08)] md:px-8 md:py-10"
             >
-              <h3 className="font-serif text-4xl text-[#3D2B1F]">
+              <h3 className="font-serif text-3xl text-[#3D2B1F] md:text-4xl">
                 {item.title}
               </h3>
 
-              <div className="my-6 h-px w-16 bg-[#B79B7B]" />
+              <div className="my-4 h-px w-14 bg-[#B79B7B] md:my-6 md:w-16" />
 
-              <p className="text-base leading-8 text-[#5C4A3D]">
-                “{item.text}”
-              </p>
+              <p className="text-sm leading-6 text-[#5C4A3D] md:text-base md:leading-8">
+  “{item.text}”
+</p>
             </div>
           ))}
         </div>

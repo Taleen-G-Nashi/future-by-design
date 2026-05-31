@@ -24,6 +24,58 @@ const studentYears = [
 
 const instructorCategories = ["Instructor", "Staff", "Guest", "Other"];
 
+function createConfirmationToken() {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.getRandomValues === "function"
+  ) {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+    const hex = Array.from(bytes, (byte) =>
+      byte.toString(16).padStart(2, "0")
+    ).join("");
+
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(
+      12,
+      16
+    )}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs = 12000
+) {
+  const controller = new AbortController();
+
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export default function Register() {
   const [role, setRole] = useState("Student");
   const [fullName, setFullName] = useState("");
@@ -68,8 +120,38 @@ export default function Register() {
     }));
   }
 
+  function resetResendState() {
+    setCanResendConfirmation(false);
+    setResendEmail("");
+  }
+
+  async function sendConfirmationEmail({
+    targetEmail,
+    targetName,
+    token,
+  }: {
+    targetEmail: string;
+    targetName: string;
+    token: string;
+  }) {
+    return fetchWithTimeout("/api/send-confirmation", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: targetEmail,
+        fullName: targetName,
+        token,
+      }),
+    });
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPhone = phone.trim();
 
     const newErrors = {
       fullName: "",
@@ -83,18 +165,19 @@ export default function Register() {
       newErrors.fullName = "Full name is required.";
     }
 
-    if (!email.trim()) {
+    if (!normalizedEmail) {
       newErrors.email = "Email address is required.";
     } else if (
-      !email.toLowerCase().endsWith("@bau.edu.lb") &&
-      email.toLowerCase() !== "nashitaleen@gmail.com"
+      role === "Student" &&
+      !normalizedEmail.endsWith("@bau.edu.lb") &&
+      normalizedEmail !== "nashitaleen@gmail.com"
     ) {
       newErrors.email = "Please use your BAU email address.";
     }
 
-    const phoneDigits = phone.replace(/\D/g, "");
+    const phoneDigits = normalizedPhone.replace(/\D/g, "");
 
-    if (!phone.trim()) {
+    if (!normalizedPhone) {
       newErrors.phone = "Phone number is required.";
     } else if (phoneDigits.length < 7 || phoneDigits.length > 15) {
       newErrors.phone = "Please enter a valid phone number.";
@@ -117,176 +200,191 @@ export default function Register() {
 
     if (hasErrors) {
       setSuccessMessage("");
-      setCanResendConfirmation(false);
-      setResendEmail("");
+      resetResendState();
       return;
     }
 
     setIsSubmitting(true);
     setSuccessMessage("");
-    setCanResendConfirmation(false);
-    setResendEmail("");
+    resetResendState();
 
-    const confirmationToken = crypto.randomUUID();
+    try {
+      const confirmationToken = createConfirmationToken();
 
-    const confirmationExpiresAt = new Date(
-      Date.now() + 24 * 60 * 60 * 1000
-    ).toISOString();
+      const confirmationExpiresAt = new Date(
+        Date.now() + 24 * 60 * 60 * 1000
+      ).toISOString();
 
-    const { error } = await supabase.from("registrations").insert([
-      {
-        full_name: fullName.trim(),
-        email: email.trim().toLowerCase(),
-        phone: phone.trim(),
-        department,
-        year,
-        role,
-        status: "pending",
-        confirmation_token: confirmationToken,
-        confirmation_expires_at: confirmationExpiresAt,
-        ticket_sent: false,
-      },
-    ]);
+      const { error } = await supabase.from("registrations").insert([
+        {
+          full_name: fullName.trim(),
+          email: normalizedEmail,
+          phone: normalizedPhone,
+          department,
+          year,
+          role,
+          status: "pending",
+          confirmation_token: confirmationToken,
+          confirmation_expires_at: confirmationExpiresAt,
+          ticket_sent: false,
+        },
+      ]);
 
-    if (error) {
-      if (error.code === "23505") {
-        const { data: existingRegistration } = await supabase
-          .from("registrations")
-          .select("*")
-          .eq("email", email.trim().toLowerCase())
-          .single();
+      if (error) {
+        if (error.code === "23505") {
+          const { data: existingRegistration, error: fetchExistingError } =
+            await supabase
+              .from("registrations")
+              .select("*")
+              .eq("email", normalizedEmail)
+              .single();
 
-        if (existingRegistration?.status === "confirmed") {
-          setIsSubmitting(false);
-          setErrors((prev) => ({
-            ...prev,
-            email: "You are already registered for this event.",
-          }));
-          setSuccessMessage("");
-          setCanResendConfirmation(false);
-          setResendEmail("");
-          return;
-        }
+          if (fetchExistingError || !existingRegistration) {
+            console.error(fetchExistingError);
+            showMessage("Something went wrong. Please try again.", "error");
+            return;
+          }
 
-        const isExpired =
-          existingRegistration?.confirmation_expires_at &&
-          new Date(existingRegistration.confirmation_expires_at) < new Date();
+          if (existingRegistration.status === "confirmed") {
+            setErrors((prev) => ({
+              ...prev,
+              email: "You are already registered for this event.",
+            }));
+            setSuccessMessage("");
+            resetResendState();
+            return;
+          }
 
-        if (!isExpired) {
-          setIsSubmitting(false);
-          setResendEmail(email.trim().toLowerCase());
-          setCanResendConfirmation(true);
+          const isExpired =
+            existingRegistration.confirmation_expires_at &&
+            new Date(existingRegistration.confirmation_expires_at) < new Date();
+
+          if (!isExpired) {
+            setResendEmail(normalizedEmail);
+            setCanResendConfirmation(true);
+            showMessage(
+              "You already registered. Please check your email to confirm your registration. If you cannot find the email, you can resend it below.",
+              "warning"
+            );
+            return;
+          }
+
+          const newConfirmationToken = createConfirmationToken();
+          const newConfirmationExpiresAt = new Date(
+            Date.now() + 24 * 60 * 60 * 1000
+          ).toISOString();
+
+          const { error: updateError } = await supabase
+            .from("registrations")
+            .update({
+              full_name: fullName.trim(),
+              phone: normalizedPhone,
+              department,
+              year,
+              role,
+              confirmation_token: newConfirmationToken,
+              confirmation_expires_at: newConfirmationExpiresAt,
+              status: "pending",
+            })
+            .eq("email", normalizedEmail);
+
+          if (updateError) {
+            console.error(updateError);
+            showMessage("Something went wrong. Please try again.", "error");
+            resetResendState();
+            return;
+          }
+
+          let resendResponse: Response;
+
+          try {
+            resendResponse = await sendConfirmationEmail({
+              targetEmail: normalizedEmail,
+              targetName: fullName.trim(),
+              token: newConfirmationToken,
+            });
+          } catch (emailError) {
+            console.error("Confirmation email timeout/error:", emailError);
+            setResendEmail(normalizedEmail);
+            setCanResendConfirmation(true);
+            showMessage(
+              "Your registration was updated, but the confirmation email took too long to send. You can try resending it below.",
+              "error"
+            );
+            return;
+          }
+
+          if (!resendResponse.ok) {
+            setResendEmail(normalizedEmail);
+            setCanResendConfirmation(true);
+            showMessage(
+              "Your registration was updated, but the confirmation email could not be sent. You can try resending it below.",
+              "error"
+            );
+            return;
+          }
+
           showMessage(
-            "You already registered. Please check your email to confirm your registration. If you cannot find the email, you can resend it below.",
-            "warning"
+            "Your previous confirmation link expired. We sent you a new confirmation email.",
+            "success"
           );
+          resetResendState();
           return;
         }
 
-        const newConfirmationToken = crypto.randomUUID();
-        const newConfirmationExpiresAt = new Date(
-          Date.now() + 24 * 60 * 60 * 1000
-        ).toISOString();
-
-        const { error: updateError } = await supabase
-          .from("registrations")
-          .update({
-            full_name: fullName.trim(),
-            phone: phone.trim(),
-            department,
-            year,
-            role,
-            confirmation_token: newConfirmationToken,
-            confirmation_expires_at: newConfirmationExpiresAt,
-            status: "pending",
-          })
-          .eq("email", email.trim().toLowerCase());
-
-        if (updateError) {
-          console.error(updateError);
-          setIsSubmitting(false);
-          showMessage("Something went wrong. Please try again.", "error");
-          setCanResendConfirmation(false);
-          setResendEmail("");
-          return;
-        }
-
-        const resendResponse = await fetch("/api/send-confirmation", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: email.trim().toLowerCase(),
-            fullName: fullName.trim(),
-            token: newConfirmationToken,
-          }),
-        });
-
-        setIsSubmitting(false);
-
-        if (!resendResponse.ok) {
-          showMessage(
-            "Your registration was updated, but the confirmation email could not be sent. Please contact support.",
-            "error"
-          );
-          setCanResendConfirmation(false);
-          setResendEmail("");
-          return;
-        }
-
-        showMessage(
-          "Your previous confirmation link expired. We sent you a new confirmation email.",
-          "success"
-        );
-        setCanResendConfirmation(false);
-        setResendEmail("");
-
+        console.error(error);
+        showMessage("Something went wrong. Please try again.", "error");
+        resetResendState();
         return;
       }
 
-      console.error(error);
-      setIsSubmitting(false);
-      showMessage("Something went wrong. Please try again.", "error");
-      setCanResendConfirmation(false);
-      setResendEmail("");
-      return;
-    }
+      let emailResponse: Response;
 
-    const emailResponse = await fetch("/api/send-confirmation", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: email.trim().toLowerCase(),
-        fullName: fullName.trim(),
-        token: confirmationToken,
-      }),
-    });
+      try {
+        emailResponse = await sendConfirmationEmail({
+          targetEmail: normalizedEmail,
+          targetName: fullName.trim(),
+          token: confirmationToken,
+        });
+      } catch (emailError) {
+        console.error("Confirmation email timeout/error:", emailError);
+        setResendEmail(normalizedEmail);
+        setCanResendConfirmation(true);
+        showMessage(
+          "Your registration was saved, but the confirmation email took too long to send. You can try resending it below.",
+          "error"
+        );
+        return;
+      }
 
-    setIsSubmitting(false);
+      if (!emailResponse.ok) {
+        setResendEmail(normalizedEmail);
+        setCanResendConfirmation(true);
+        showMessage(
+          "Your registration was saved, but the confirmation email could not be sent. You can try resending it below.",
+          "error"
+        );
+        return;
+      }
 
-    if (!emailResponse.ok) {
       showMessage(
-        "Your registration was saved, but the confirmation email could not be sent. Please contact support.",
-        "error"
+        "Please check your email to confirm your registration.",
+        "success"
       );
-      setCanResendConfirmation(false);
-      setResendEmail("");
-      return;
+      resetResendState();
+
+      setFullName("");
+      setEmail("");
+      setPhone("");
+      setDepartment("");
+      setYear("");
+      setRole("Student");
+    } catch (unexpectedError) {
+      console.error("Registration unexpected error:", unexpectedError);
+      showMessage("Something went wrong. Please try again.", "error");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    showMessage("Please check your email to confirm your registration.", "success");
-    setCanResendConfirmation(false);
-    setResendEmail("");
-
-    setFullName("");
-    setEmail("");
-    setPhone("");
-    setDepartment("");
-    setYear("");
-    setRole("Student");
   }
 
   async function handleResendConfirmation() {
@@ -303,41 +401,50 @@ export default function Register() {
     setIsResending(true);
     setSuccessMessage("");
 
-    const response = await fetch("/api/resend-confirmation", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: targetEmail,
-      }),
-    });
+    try {
+      const response = await fetchWithTimeout("/api/resend-confirmation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: targetEmail,
+        }),
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    setIsResending(false);
+      if (!response.ok) {
+        showMessage(
+          result.error ||
+            "Could not resend confirmation email. Please try again.",
+          "error"
+        );
+        return;
+      }
 
-    if (!response.ok) {
       showMessage(
-        result.error || "Could not resend confirmation email. Please try again.",
+        result.message || "We sent you another confirmation email.",
+        result.status === "confirmed" ? "info" : "success"
+      );
+
+      setCanResendConfirmation(false);
+      setResendEmail("");
+    } catch (error) {
+      console.error("Resend confirmation timeout/error:", error);
+      showMessage(
+        "The resend request took too long. Please try again.",
         "error"
       );
-      return;
+    } finally {
+      setIsResending(false);
     }
-
-    showMessage(
-      result.message || "We sent you another confirmation email.",
-      result.status === "confirmed" ? "info" : "success"
-    );
-
-    setCanResendConfirmation(false);
-    setResendEmail("");
   }
 
   return (
     <section
       id="register"
-      className="border-t border-[#D8C7B5] bg-[#EAE0D5] px-6 py-28"
+      className="border-t border-[#D8C7B5] bg-[#EAE0D5] px-4 py-12 md:px-6 md:py-28"
     >
       <div className="mx-auto grid max-w-6xl grid-cols-1 overflow-hidden rounded-[28px] border border-[#D8C7B5] bg-[#F7F1EA] shadow-[0_20px_60px_rgba(61,43,31,0.08)] lg:grid-cols-2">
         <div className="hidden px-8 py-12 md:px-12 md:py-16 lg:block">
@@ -349,13 +456,15 @@ export default function Register() {
 
           <div className="mt-12 space-y-8 text-[#3D2B1F]">
             <div>
-              <p className="font-semibold">June 18–19, 2025</p>
-              <p className="text-sm text-[#5C4A3D]">Tentative date</p>
+              <p className="font-semibold">June 24, 2026</p>
+              <p className="text-sm text-[#5C4A3D]">10:00 AM</p>
             </div>
 
             <div>
               <p className="font-semibold">Beirut Arab University</p>
-              <p className="text-sm text-[#5C4A3D]">Beirut, Lebanon</p>
+              <p className="text-sm text-[#5C4A3D]">
+                Beirut Campus · Ali Rached Hall
+              </p>
             </div>
 
             <div>
@@ -367,8 +476,8 @@ export default function Register() {
           </div>
         </div>
 
-        <div className="bg-[#FBF8F3] px-8 py-12 md:px-12 md:py-16">
-          <div className="-mx-8 -mt-12 mb-8 bg-[#F7F1EA] px-8 py-10 md:-mx-12 md:px-12 lg:mx-0 lg:mb-0 lg:mt-0 lg:bg-transparent lg:px-0 lg:py-0">
+        <div className="bg-[#FBF8F3] px-5 py-8 md:px-12 md:py-16">
+          <div className="-mx-5 -mt-8 mb-6 bg-[#F7F1EA] px-5 py-7 md:-mx-12 md:px-12 md:py-10 lg:mx-0 lg:mb-0 lg:mt-0 lg:bg-transparent lg:px-0 lg:py-0">
             <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#9B7653]">
               Register Your Spot
             </p>
@@ -379,11 +488,10 @@ export default function Register() {
           </div>
 
           <p className="mt-4 max-w-md text-sm leading-6 text-[#5C4A3D]">
-            Complete the short form and we will keep your place for the event
-            conversation.
+            Complete the short form and we will keep your place for the event.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+<form onSubmit={handleSubmit} className="mt-6 space-y-4 md:mt-8 md:space-y-5">
             <div>
               <label className="mb-2 block text-sm font-medium">
                 Registering as
@@ -417,13 +525,15 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Full name</label>
+              <label className="mb-2 block text-sm font-medium">
+                Full name
+              </label>
               <input
                 type="text"
                 placeholder="Your full name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-4 outline-none focus:border-[#9B7653]"
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
               />
               {errors.fullName && (
                 <p className="mt-2 text-sm text-red-700">{errors.fullName}</p>
@@ -443,7 +553,7 @@ export default function Register() {
                   setCanResendConfirmation(false);
                   setResendEmail("");
                 }}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-4 outline-none focus:border-[#9B7653]"
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
               />
               {errors.email && (
                 <p className="mt-2 text-sm text-red-700">{errors.email}</p>
@@ -460,7 +570,7 @@ export default function Register() {
                 placeholder="+961 03 123 456"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-4 outline-none focus:border-[#9B7653]"
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
               />
               {errors.phone && (
                 <p className="mt-2 text-sm text-red-700">{errors.phone}</p>
@@ -474,7 +584,7 @@ export default function Register() {
               <select
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-4 outline-none focus:border-[#9B7653]"
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
               >
                 <option value="">Select department</option>
                 {departments.map((departmentOption) => (
@@ -497,7 +607,7 @@ export default function Register() {
               <select
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-4 outline-none focus:border-[#9B7653]"
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
               >
                 <option value="">
                   {role === "Student" ? "Select year" : "Select category"}
@@ -516,7 +626,7 @@ export default function Register() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8] shadow-md transition duration-300 hover:scale-105 hover:bg-[#5C4A3D] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:scale-100"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-3.5 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8] shadow-md transition duration-300 hover:scale-105 hover:bg-[#5C4A3D] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:scale-100 md:py-4"
             >
               {isSubmitting && (
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#F5EFE8]/40 border-t-[#F5EFE8]" />
@@ -549,7 +659,9 @@ export default function Register() {
                       <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
                     )}
                     <span>
-                      {isResending ? "Resending..." : "Resend confirmation email"}
+                      {isResending
+                        ? "Resending..."
+                        : "Resend confirmation email"}
                     </span>
                   </button>
                 )}
