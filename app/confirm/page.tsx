@@ -103,6 +103,34 @@ export default async function ConfirmPage({
     );
   }
 
+  if ((confirmed === "1" || already === "1") && normalizedEmail) {
+  const { data: existingRegistration, error: existingError } =
+    await supabaseAdmin
+      .from("registrations")
+      .select("*")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
+
+  if (existingError) {
+    console.error("Confirmed email lookup error:", existingError);
+  }
+
+  if (existingRegistration?.status === "confirmed") {
+    return (
+      <ConfirmationShell
+        title={confirmed === "1" ? "Registration Confirmed" : "Already Confirmed"}
+        message={
+          confirmed === "1"
+            ? `Thank you, ${existingRegistration.full_name}. Your registration has been confirmed successfully. Official tickets will be sent later by email.`
+            : "Your registration is already confirmed. No further action is needed."
+        }
+      >
+        <RegistrationDetails registration={existingRegistration} />
+      </ConfirmationShell>
+    );
+  }
+}
+
   if (!token) {
     return (
       <ConfirmationShell
