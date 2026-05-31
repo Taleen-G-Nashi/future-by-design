@@ -230,113 +230,58 @@ export default function Register() {
         },
       ]);
 
-      if (error) {
-        if (error.code === "23505") {
-          const { data: existingRegistration, error: fetchExistingError } =
-            await supabase
-              .from("registrations")
-              .select("*")
-              .eq("email", normalizedEmail)
-              .single();
+      if (error.code === "23505") {
+  try {
+    const checkResponse = await fetchWithTimeout("/api/check-registration", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: normalizedEmail,
+      }),
+    });
 
-          if (fetchExistingError || !existingRegistration) {
-            console.error(fetchExistingError);
-            showMessage("Something went wrong. Please try again.", "error");
-            return;
-          }
+    const checkResult = await checkResponse.json();
 
-          if (existingRegistration.status === "confirmed") {
-            setErrors((prev) => ({
-              ...prev,
-              email: "You are already registered for this event.",
-            }));
-            setSuccessMessage("");
-            resetResendState();
-            return;
-          }
+    if (!checkResponse.ok) {
+      console.error(checkResult);
 
-          const isExpired =
-            existingRegistration.confirmation_expires_at &&
-            new Date(existingRegistration.confirmation_expires_at) < new Date();
+      setResendEmail(normalizedEmail);
+      setCanResendConfirmation(true);
 
-          if (!isExpired) {
-            setResendEmail(normalizedEmail);
-            setCanResendConfirmation(true);
-            showMessage(
-              "You already registered. Please check your email to confirm your registration. If you cannot find the email, you can resend it below.",
-              "warning"
-            );
-            return;
-          }
+      showMessage(
+        "This email is already registered. If you have not confirmed your registration yet, please check your email or resend the confirmation below.",
+        "warning"
+      );
 
-          const newConfirmationToken = createConfirmationToken();
-          const newConfirmationExpiresAt = new Date(
-            Date.now() + 24 * 60 * 60 * 1000
-          ).toISOString();
+      return;
+    }
 
-          const { error: updateError } = await supabase
-            .from("registrations")
-            .update({
-              full_name: fullName.trim(),
-              phone: normalizedPhone,
-              department,
-              year,
-              role,
-              confirmation_token: newConfirmationToken,
-              confirmation_expires_at: newConfirmationExpiresAt,
-              status: "pending",
-            })
-            .eq("email", normalizedEmail);
+    setResendEmail(normalizedEmail);
+    setCanResendConfirmation(Boolean(checkResult.canResend));
 
-          if (updateError) {
-            console.error(updateError);
-            showMessage("Something went wrong. Please try again.", "error");
-            resetResendState();
-            return;
-          }
+    showMessage(
+      checkResult.message ||
+        "This email is already registered. Please check your email.",
+      checkResult.status === "confirmed" ? "info" : "warning"
+    );
 
-          let resendResponse: Response;
+    return;
+  } catch (checkError) {
+    console.error("Check registration request failed:", checkError);
 
-          try {
-            resendResponse = await sendConfirmationEmail({
-              targetEmail: normalizedEmail,
-              targetName: fullName.trim(),
-              token: newConfirmationToken,
-            });
-          } catch (emailError) {
-            console.error("Confirmation email timeout/error:", emailError);
-            setResendEmail(normalizedEmail);
-            setCanResendConfirmation(true);
-            showMessage(
-              "Your registration was updated, but the confirmation email took too long to send. You can try resending it below.",
-              "error"
-            );
-            return;
-          }
+    setResendEmail(normalizedEmail);
+    setCanResendConfirmation(true);
 
-          if (!resendResponse.ok) {
-            setResendEmail(normalizedEmail);
-            setCanResendConfirmation(true);
-            showMessage(
-              "Your registration was updated, but the confirmation email could not be sent. You can try resending it below.",
-              "error"
-            );
-            return;
-          }
+    showMessage(
+      "This email is already registered. If you have not confirmed your registration yet, please check your email or resend the confirmation below.",
+      "warning"
+    );
 
-          showMessage(
-            "Your previous confirmation link expired. We sent you a new confirmation email.",
-            "success"
-          );
-          resetResendState();
-          return;
-        }
-
-        console.error(error);
-        showMessage("Something went wrong. Please try again.", "error");
-        resetResendState();
-        return;
-      }
+    return;
+  }
+}
 
       let emailResponse: Response;
 
