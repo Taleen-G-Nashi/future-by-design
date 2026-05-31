@@ -23,9 +23,18 @@ export async function POST(request: Request) {
       .from("registrations")
       .select("*")
       .eq("email", normalizedEmail)
-      .single();
+      .maybeSingle();
 
-    if (fetchError || !registration) {
+    if (fetchError) {
+      console.error("Fetch registration error:", fetchError);
+
+      return NextResponse.json(
+        { error: "Could not check your registration." },
+        { status: 500 }
+      );
+    }
+
+    if (!registration) {
       return NextResponse.json(
         { error: "No registration was found for this email address." },
         { status: 404 }
@@ -77,7 +86,9 @@ export async function POST(request: Request) {
     const siteUrl =
       process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
 
-    const confirmUrl = `${siteUrl}/confirm?token=${confirmationToken}`;
+    const confirmUrl = `${siteUrl}/confirm?token=${encodeURIComponent(
+      confirmationToken
+    )}&email=${encodeURIComponent(normalizedEmail)}`;
 
     const { error: emailError } = await resend.emails.send({
       from: "Future By Design <noreply@futurebydesignforum.com>",
@@ -88,18 +99,24 @@ export async function POST(request: Request) {
           <h2>Confirm your registration</h2>
           <p>Hello ${registration.full_name},</p>
           <p>Please confirm your registration for Future By Design.</p>
+
           <a href="${confirmUrl}" style="display:inline-block;padding:12px 20px;background:#3D2B1F;color:#fff;text-decoration:none;border-radius:24px;">
             Confirm Registration
           </a>
+
           <p style="margin-top:16px;color:#666;font-size:13px;">
             This confirmation link expires after 24 hours.
+          </p>
+
+          <p style="margin-top:16px;color:#666;font-size:13px;">
+            Official tickets will be sent later by email.
           </p>
         </div>
       `,
     });
 
     if (emailError) {
-      console.error("Resend confirmation error:", emailError);
+      console.error("Resend confirmation email error:", emailError);
 
       return NextResponse.json(
         { error: "Confirmation email could not be sent." },
