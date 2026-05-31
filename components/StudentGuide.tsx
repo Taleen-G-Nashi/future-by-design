@@ -46,8 +46,8 @@ export default function StudentGuide() {
               <div className="my-4 h-px w-14 bg-[#B79B7B] md:my-6 md:w-16" />
 
               <p className="text-sm leading-6 text-[#5C4A3D] md:text-base md:leading-8">
-  “{item.text}”
-</p>
+                 “{item.text}”
+              </p>
             </div>
           ))}
         </div>

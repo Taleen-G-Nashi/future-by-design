@@ -6,6 +6,7 @@ import StudentGuide from "../components/StudentGuide";
 import FAQ from "../components/FAQ";
 import Contact from "../components/Contact";
 
+
 export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#EAE0D5] text-[#3D2B1F]">

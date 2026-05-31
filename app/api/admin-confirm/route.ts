@@ -17,13 +17,24 @@ export async function POST(request: Request) {
     .update({
       status: "confirmed",
       confirmed_at: new Date().toISOString(),
+      confirmation_token: null,
+      confirmation_expires_at: null,
+      ticket_sent: false,
     })
     .eq("id", registrationId);
 
   if (error) {
     console.error("Admin confirm error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+
+    return NextResponse.json(
+      { error: error.message || "Could not confirm attendee." },
+      { status: 500 }
+    );
   }
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({
+    success: true,
+    message:
+      "Attendee confirmed. Ticket will be sent later once tickets are released.",
+  });
 }

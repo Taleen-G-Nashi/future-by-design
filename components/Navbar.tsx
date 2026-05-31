@@ -42,7 +42,6 @@ export default function Navbar() {
           className="flex w-[145px] flex-col items-start leading-none sm:w-[165px]"
         >
       
-
           <img
             src="/images/bau-logo.jpg"
             alt="Beirut Arab University logo"
