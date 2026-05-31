@@ -5,31 +5,31 @@ const speakers = [
     theme: "Women in Law & Justice",
     name: "Dr. Hidab Zebian",
     image: "/images/hidab.jpg",
-    icon: "⚖️",
+    icon: "👩‍⚖️",
   },
   {
     theme: "Women in Public Leadership",
     name: "Rola Tabesh",
     image: "/images/rola.jpg",
-    icon: "✦",
+    icon: "🏛️",
   },
   {
     theme: "Women in Healthcare & Business Leadership",
     name: "Hanadi Nahas",
     image: "/images/hanadi.jpg",
-    icon: "⌂",
+    icon: "🩺",
   },
   {
     theme: "Women in Architecture & Community Design",
     name: "Sarah Kattan",
     image: "/images/sarah.jpg",
-    icon: "♡",
+    icon: "🏙️",
   },
   {
     theme: "Women in Business",
     name: "Reine Mtelej",
     image: "/images/reine.jpg",
-    icon: "◌",
+    icon: "🚀",
   },
 ];
 

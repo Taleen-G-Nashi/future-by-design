@@ -125,7 +125,7 @@ export default function AdminAddAttendee() {
           required
           className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
         >
-          <option value="">Select department</option>
+          <option value="" disabled hidden>Select department</option>
           {departments.map((departmentOption) => (
             <option key={departmentOption} value={departmentOption}>
               {departmentOption}
@@ -139,7 +139,7 @@ export default function AdminAddAttendee() {
           required
           className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
         >
-          <option value="">
+          <option value="" disabled hidden>
             {role === "Student" ? "Select year" : "Select category"}
           </option>
           {yearOptions.map((option) => (
