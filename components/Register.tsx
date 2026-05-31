@@ -231,7 +231,7 @@ export default function Register() {
       ]);
 
       if(error){
-      if (error.code === "23505") {
+     if (error.code === "23505") {
   try {
     const checkResponse = await fetchWithTimeout("/api/check-registration", {
       method: "POST",
