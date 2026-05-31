@@ -230,6 +230,7 @@ export default function Register() {
         },
       ]);
 
+      if(error){
       if (error.code === "23505") {
   try {
     const checkResponse = await fetchWithTimeout("/api/check-registration", {
@@ -282,6 +283,7 @@ export default function Register() {
     return;
   }
 }
+      }
 
       let emailResponse: Response;
 
