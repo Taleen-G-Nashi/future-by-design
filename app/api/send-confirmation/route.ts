@@ -7,10 +7,12 @@ export async function POST(request: Request) {
   const { email, fullName, token } = await request.json();
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  const confirmUrl = `${siteUrl}/confirm?token=${token}`;
+  const confirmUrl = `${siteUrl}/confirm?token=${encodeURIComponent(
+  token
+)}&email=${encodeURIComponent(email)}`;
 
   const { error } = await resend.emails.send({
-    from: "Future By Design <onboarding@futurebydesignforum.com>",
+    from: "Future By Design <noreply@futurebydesignforum.com>",
     to: email,
     subject: "Confirm your Future By Design registration",
     html: `

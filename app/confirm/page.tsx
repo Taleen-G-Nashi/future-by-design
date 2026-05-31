@@ -1,129 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
-import Link from "next/link";
+import { supabaseAdmin } from "../../lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
 
-export default async function ConfirmPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ token?: string }>;
-}) {
-  const { token } = await searchParams;
-
-  if (!token) {
-    return (
-      <ConfirmationMessage
-        title="Invalid confirmation link"
-        message="No confirmation token was found."
-        variant="error"
-      />
-    );
-  }
-
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
-
-  const { data: registration, error: fetchError } = await supabase
-    .from("registrations")
-    .select("*")
-    .eq("confirmation_token", token)
-    .single();
-
-  if (fetchError || !registration) {
-    return (
-      <ConfirmationMessage
-        title="Link not found"
-        message="This confirmation link is invalid or has already been used."
-        variant="error"
-      />
-    );
-  }
-
-  if (registration.status === "confirmed") {
-    return (
-      <ConfirmationMessage
-        title="Already confirmed"
-        message={`Hi ${registration.full_name}, your registration is already confirmed. Your official event ticket will be sent to your email once tickets are released.`}
-        variant="success"
-        registration={registration}
-      />
-    );
-  }
-
-  const expiresAt = registration.confirmation_expires_at
-    ? new Date(registration.confirmation_expires_at)
-    : null;
-
-  const isExpired = expiresAt ? expiresAt.getTime() < Date.now() : false;
-
-  if (isExpired) {
-    return (
-      <ConfirmationMessage
-        title="Confirmation link expired"
-        message="This confirmation link has expired. Please register again or request a new confirmation email."
-        variant="warning"
-      />
-    );
-  }
-
-  const { error: updateError } = await supabase
-    .from("registrations")
-    .update({
-      status: "confirmed",
-      confirmed_at: new Date().toISOString(),
-      confirmation_token: null,
-      confirmation_expires_at: null,
-      ticket_sent: false,
-    })
-    .eq("id", registration.id);
-
-  if (updateError) {
-    return (
-      <ConfirmationMessage
-        title="Confirmation failed"
-        message="Something went wrong while confirming your registration. Please try again."
-        variant="error"
-      />
-    );
-  }
-
-  return (
-    <ConfirmationMessage
-      title="Registration confirmed"
-      message={`Thank you, ${registration.full_name}. Your registration has been confirmed successfully. Your official event ticket will be sent to your email once tickets are released.`}
-      variant="success"
-      registration={{
-        ...registration,
-        status: "confirmed",
-      }}
-    />
-  );
-}
-
-function ConfirmationMessage({
+function ConfirmationShell({
   title,
   message,
-  variant,
-  registration,
+  children,
 }: {
   title: string;
   message: string;
-  variant: "success" | "warning" | "error";
-  registration?: {
-    full_name: string;
-    email: string;
-    role: string;
-    status: string;
-  };
+  children?: React.ReactNode;
 }) {
-  const badgeStyles = {
-    success: "bg-[#E7F3E8] text-[#2F6B3F] border-[#B7D8BC]",
-    warning: "bg-[#FFF4D8] text-[#8A5A00] border-[#E6C56A]",
-    error: "bg-[#F8E2E0] text-[#8A2F25] border-[#E0A09A]",
-  };
-
   return (
     <main className="min-h-screen bg-[#EAE0D5] px-6 py-32 text-center text-[#3D2B1F]">
       <div className="mx-auto max-w-2xl rounded-[32px] border border-[#D8C7B5] bg-[#F7F1EA] px-8 py-14 shadow-[0_20px_60px_rgba(61,43,31,0.08)]">
@@ -131,47 +18,157 @@ function ConfirmationMessage({
           Future By Design
         </p>
 
-        <div
-          className={`mx-auto mb-6 inline-flex rounded-full border px-4 py-2 text-sm font-semibold ${badgeStyles[variant]}`}
-        >
-          {variant === "success"
-            ? "Confirmed"
-            : variant === "warning"
-            ? "Action needed"
-            : "Unable to confirm"}
-        </div>
-
         <h1 className="font-serif text-5xl">{title}</h1>
 
         <p className="mt-6 text-[#5C4A3D]">{message}</p>
 
-        {registration && (
-          <div className="mt-8 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F3] p-6 text-left">
-            <p>
-              <strong>Name:</strong> {registration.full_name}
-            </p>
-            <p>
-              <strong>Email:</strong> {registration.email}
-            </p>
-            <p>
-              <strong>Role:</strong> {registration.role}
-            </p>
-            <p>
-              <strong>Status:</strong> Confirmed
-            </p>
-            <p>
-              <strong>Ticket:</strong> To be sent later
-            </p>
-          </div>
-        )}
+        {children}
 
-        <Link
+        <a
           href="/"
           className="mt-10 inline-block rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-8 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
         >
           Back to Website
-        </Link>
+        </a>
       </div>
     </main>
+  );
+}
+
+export default async function ConfirmPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token?: string; email?: string }>;
+}) {
+  const { token, email } = await searchParams;
+
+  const normalizedEmail =
+    typeof email === "string" ? decodeURIComponent(email).trim().toLowerCase() : "";
+
+  if (!token) {
+    return (
+      <ConfirmationShell
+        title="Invalid confirmation link"
+        message="No confirmation token was found."
+      />
+    );
+  }
+
+  const { data: registration, error: fetchError } = await supabaseAdmin
+    .from("registrations")
+    .select("*")
+    .eq("confirmation_token", token)
+    .maybeSingle();
+
+  if (fetchError) {
+    console.error("Confirmation fetch error:", fetchError);
+
+    return (
+      <ConfirmationShell
+        title="Something went wrong"
+        message="We could not verify this confirmation link. Please contact support."
+      />
+    );
+  }
+
+  if (!registration) {
+    if (normalizedEmail) {
+      const { data: existingRegistration } = await supabaseAdmin
+        .from("registrations")
+        .select("*")
+        .eq("email", normalizedEmail)
+        .maybeSingle();
+
+      if (existingRegistration?.status === "confirmed") {
+        return (
+          <ConfirmationShell
+            title="Already Confirmed"
+            message="Your registration is already confirmed. No further action is needed."
+          >
+            <div className="mt-8 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F3] p-6 text-left">
+              <p>
+                <strong>Name:</strong> {existingRegistration.full_name}
+              </p>
+              <p>
+                <strong>Email:</strong> {existingRegistration.email}
+              </p>
+              <p>
+                <strong>Role:</strong> {existingRegistration.role}
+              </p>
+              <p>
+                <strong>Status:</strong> Confirmed
+              </p>
+            </div>
+          </ConfirmationShell>
+        );
+      }
+    }
+
+    return (
+      <ConfirmationShell
+        title="Link not found"
+        message="This confirmation link is invalid, expired, or belongs to a previous registration email. If you already confirmed, no further action is needed."
+      />
+    );
+  }
+
+  const isExpired =
+    registration.confirmation_expires_at &&
+    new Date(registration.confirmation_expires_at) < new Date();
+
+  if (isExpired && registration.status !== "confirmed") {
+    return (
+      <ConfirmationShell
+        title="Link expired"
+        message="This confirmation link has expired. Please return to the registration form and resend your confirmation email."
+      />
+    );
+  }
+
+  if (registration.status !== "confirmed") {
+    const { error: updateError } = await supabaseAdmin
+      .from("registrations")
+      .update({
+        status: "confirmed",
+        confirmed_at: new Date().toISOString(),
+      })
+      .eq("id", registration.id);
+
+    if (updateError) {
+      console.error("Confirmation update error:", updateError);
+
+      return (
+        <ConfirmationShell
+          title="Something went wrong"
+          message="Your registration could not be confirmed. Please contact support."
+        />
+      );
+    }
+  }
+
+  return (
+    <ConfirmationShell
+      title={
+        registration.status === "confirmed"
+          ? "Already Confirmed"
+          : "Registration Confirmed"
+      }
+      message={`Thank you, ${registration.full_name}. Your registration has been confirmed successfully. Official tickets will be sent later by email.`}
+    >
+      <div className="mt-8 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F3] p-6 text-left">
+        <p>
+          <strong>Name:</strong> {registration.full_name}
+        </p>
+        <p>
+          <strong>Email:</strong> {registration.email}
+        </p>
+        <p>
+          <strong>Role:</strong> {registration.role}
+        </p>
+        <p>
+          <strong>Status:</strong> Confirmed
+        </p>
+      </div>
+    </ConfirmationShell>
   );
 }
