@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   const { email, fullName, role } = await request.json();
 
   const { error } = await resend.emails.send({
-    from: "Future By Design <onboarding@resend.dev>",
+    from: "Future By Design <onboarding@futurebydesignforum.com>",
     to: email,
     subject: "Your Future By Design ticket is confirmed",
     html: `

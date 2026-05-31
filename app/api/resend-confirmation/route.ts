@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     const confirmUrl = `${siteUrl}/confirm?token=${confirmationToken}`;
 
     const { error: emailError } = await resend.emails.send({
-      from: "Future By Design <onboarding@resend.dev>",
+      from: "Future By Design <onboarding@futurebydesignforum.com>",
       to: normalizedEmail,
       subject: "Confirm your Future By Design registration",
       html: `

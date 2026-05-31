@@ -524,43 +524,41 @@ export default function Register() {
               </div>
             </div>
 
-           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-  <div>
-    <label className="mb-2 block text-sm font-medium">
-      Full name
-    </label>
-    <input
-      type="text"
-      placeholder="Your full name"
-      value={fullName}
-      onChange={(e) => setFullName(e.target.value)}
-      className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 outline-none focus:border-[#9B7653] md:py-4"
-    />
-    {errors.fullName && (
-      <p className="mt-2 text-sm text-red-700">{errors.fullName}</p>
-    )}
-  </div>
+            <div>
+              <label className="mb-2 block text-sm font-medium">
+                Full name
+              </label>
+              <input
+                type="text"
+                placeholder="Your full name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
+              />
+              {errors.fullName && (
+                <p className="mt-2 text-sm text-red-700">{errors.fullName}</p>
+              )}
+            </div>
 
-  <div>
-    <label className="mb-2 block text-sm font-medium">
-      Email address
-    </label>
-    <input
-      type="email"
-      placeholder="name@bau.edu.lb"
-      value={email}
-      onChange={(e) => {
-        setEmail(e.target.value);
-        setCanResendConfirmation(false);
-        setResendEmail("");
-      }}
-      className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 outline-none focus:border-[#9B7653] md:py-4"
-    />
-    {errors.email && (
-      <p className="mt-2 text-sm text-red-700">{errors.email}</p>
-    )}
-  </div>
-</div>
+            <div>
+              <label className="mb-2 block text-sm font-medium">
+                Email address
+              </label>
+              <input
+                type="email"
+                placeholder="name@bau.edu.lb"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setCanResendConfirmation(false);
+                  setResendEmail("");
+                }}
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
+              />
+              {errors.email && (
+                <p className="mt-2 text-sm text-red-700">{errors.email}</p>
+              )}
+            </div>
 
             <div>
               <label className="mb-2 block text-sm font-medium">
