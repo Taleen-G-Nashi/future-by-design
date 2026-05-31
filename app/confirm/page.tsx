@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { supabaseAdmin } from "../../lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ function ConfirmationShell({
 }: {
   title: string;
   message: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <main className="min-h-screen bg-[#EAE0D5] px-6 py-32 text-center text-[#3D2B1F]">
@@ -35,20 +36,77 @@ function ConfirmationShell({
   );
 }
 
+function RegistrationDetails({
+  registration,
+}: {
+  registration: {
+    full_name: string;
+    email: string;
+    role: string;
+    status: string;
+  };
+}) {
+  return (
+    <div className="mt-8 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F3] p-6 text-left">
+      <p>
+        <strong>Name:</strong> {registration.full_name}
+      </p>
+      <p>
+        <strong>Email:</strong> {registration.email}
+      </p>
+      <p>
+        <strong>Role:</strong> {registration.role}
+      </p>
+      <p>
+        <strong>Status:</strong>{" "}
+        {registration.status === "confirmed" ? "Confirmed" : "Pending"}
+      </p>
+    </div>
+  );
+}
+
 export default async function ConfirmPage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string; email?: string }>;
+  searchParams: Promise<{
+    token?: string;
+    email?: string;
+    confirmed?: string;
+    already?: string;
+    expired?: string;
+    error?: string;
+  }>;
 }) {
-  const { token, email } = await searchParams;
+  const { token, email, confirmed, already, expired, error } =
+    await searchParams;
 
   const normalizedEmail =
-    typeof email === "string" ? decodeURIComponent(email).trim().toLowerCase() : "";
+    typeof email === "string"
+      ? decodeURIComponent(email).trim().toLowerCase()
+      : "";
+
+  if (error === "invalid") {
+    return (
+      <ConfirmationShell
+        title="Invalid Confirmation Link"
+        message="This confirmation link is missing required information."
+      />
+    );
+  }
+
+  if (expired === "1") {
+    return (
+      <ConfirmationShell
+        title="Link Expired"
+        message="This confirmation link has expired. Please return to the registration form and resend your confirmation email."
+      />
+    );
+  }
 
   if (!token) {
     return (
       <ConfirmationShell
-        title="Invalid confirmation link"
+        title="Invalid Confirmation Link"
         message="No confirmation token was found."
       />
     );
@@ -65,7 +123,7 @@ export default async function ConfirmPage({
 
     return (
       <ConfirmationShell
-        title="Something went wrong"
+        title="Something Went Wrong"
         message="We could not verify this confirmation link. Please contact support."
       />
     );
@@ -73,11 +131,16 @@ export default async function ConfirmPage({
 
   if (!registration) {
     if (normalizedEmail) {
-      const { data: existingRegistration } = await supabaseAdmin
-        .from("registrations")
-        .select("*")
-        .eq("email", normalizedEmail)
-        .maybeSingle();
+      const { data: existingRegistration, error: existingError } =
+        await supabaseAdmin
+          .from("registrations")
+          .select("*")
+          .eq("email", normalizedEmail)
+          .maybeSingle();
+
+      if (existingError) {
+        console.error("Existing registration fetch error:", existingError);
+      }
 
       if (existingRegistration?.status === "confirmed") {
         return (
@@ -85,20 +148,7 @@ export default async function ConfirmPage({
             title="Already Confirmed"
             message="Your registration is already confirmed. No further action is needed."
           >
-            <div className="mt-8 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F3] p-6 text-left">
-              <p>
-                <strong>Name:</strong> {existingRegistration.full_name}
-              </p>
-              <p>
-                <strong>Email:</strong> {existingRegistration.email}
-              </p>
-              <p>
-                <strong>Role:</strong> {existingRegistration.role}
-              </p>
-              <p>
-                <strong>Status:</strong> Confirmed
-              </p>
-            </div>
+            <RegistrationDetails registration={existingRegistration} />
           </ConfirmationShell>
         );
       }
@@ -106,7 +156,7 @@ export default async function ConfirmPage({
 
     return (
       <ConfirmationShell
-        title="Link not found"
+        title="Link Not Found"
         message="This confirmation link is invalid, expired, or belongs to a previous registration email. If you already confirmed, no further action is needed."
       />
     );
@@ -119,56 +169,45 @@ export default async function ConfirmPage({
   if (isExpired && registration.status !== "confirmed") {
     return (
       <ConfirmationShell
-        title="Link expired"
+        title="Link Expired"
         message="This confirmation link has expired. Please return to the registration form and resend your confirmation email."
       />
     );
   }
 
-  if (registration.status !== "confirmed") {
-    const { error: updateError } = await supabaseAdmin
-      .from("registrations")
-      .update({
-        status: "confirmed",
-        confirmed_at: new Date().toISOString(),
-      })
-      .eq("id", registration.id);
-
-    if (updateError) {
-      console.error("Confirmation update error:", updateError);
-
-      return (
-        <ConfirmationShell
-          title="Something went wrong"
-          message="Your registration could not be confirmed. Please contact support."
-        />
-      );
-    }
+  if (registration.status === "confirmed" || already === "1") {
+    return (
+      <ConfirmationShell
+        title={confirmed === "1" ? "Registration Confirmed" : "Already Confirmed"}
+        message={
+          confirmed === "1"
+            ? `Thank you, ${registration.full_name}. Your registration has been confirmed successfully. Official tickets will be sent later by email.`
+            : "Your registration is already confirmed. No further action is needed."
+        }
+      >
+        <RegistrationDetails registration={registration} />
+      </ConfirmationShell>
+    );
   }
 
   return (
     <ConfirmationShell
-      title={
-        registration.status === "confirmed"
-          ? "Already Confirmed"
-          : "Registration Confirmed"
-      }
-      message={`Thank you, ${registration.full_name}. Your registration has been confirmed successfully. Official tickets will be sent later by email.`}
+      title="Confirm Your Registration"
+      message={`Hello ${registration.full_name}. Please click the button below to confirm your registration.`}
     >
-      <div className="mt-8 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F3] p-6 text-left">
-        <p>
-          <strong>Name:</strong> {registration.full_name}
-        </p>
-        <p>
-          <strong>Email:</strong> {registration.email}
-        </p>
-        <p>
-          <strong>Role:</strong> {registration.role}
-        </p>
-        <p>
-          <strong>Status:</strong> Confirmed
-        </p>
-      </div>
+      <form action="/api/confirm-registration" method="POST" className="mt-8">
+        <input type="hidden" name="token" value={token} />
+        <input type="hidden" name="email" value={registration.email} />
+
+        <button
+          type="submit"
+          className="rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-8 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
+        >
+          Confirm Registration
+        </button>
+      </form>
+
+      <RegistrationDetails registration={registration} />
     </ConfirmationShell>
   );
 }
