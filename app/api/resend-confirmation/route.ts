@@ -1,6 +1,10 @@
 import { randomUUID } from "crypto";
 import { after } from "next/server";
 import { NextResponse } from "next/server";
+import {
+  buildConfirmUrl,
+  enqueueConfirmationEmailJob,
+} from "../../../lib/emailJobs";
 import { sendConfirmationEmail } from "../../../lib/email";
 import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
@@ -94,21 +98,32 @@ export async function POST(request: Request) {
     const siteUrl =
       process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
 
-    const confirmUrl = `${siteUrl}/confirm?token=${encodeURIComponent(
-      confirmationToken
-    )}&email=${encodeURIComponent(normalizedEmail)}`;
-
-    after(async () => {
-      const { error: emailError } = await sendConfirmationEmail({
-        email: normalizedEmail,
-        fullName: registration.full_name,
-        confirmUrl,
-      });
-
-      if (emailError) {
-        console.error("Resend confirmation email error:", emailError);
-      }
+    const confirmUrl = buildConfirmUrl({
+      siteUrl,
+      token: confirmationToken,
+      email: normalizedEmail,
     });
+
+    const queued = await enqueueConfirmationEmailJob({
+      registrationId: registration.id,
+      email: normalizedEmail,
+      fullName: registration.full_name,
+      confirmationToken,
+    });
+
+    if (!queued) {
+      after(async () => {
+        const { error: emailError } = await sendConfirmationEmail({
+          email: normalizedEmail,
+          fullName: registration.full_name,
+          confirmUrl,
+        });
+
+        if (emailError) {
+          console.error("Resend confirmation email error:", emailError);
+        }
+      });
+    }
 
     return NextResponse.json({
       status: "resent",

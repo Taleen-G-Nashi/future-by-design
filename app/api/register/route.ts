@@ -1,6 +1,10 @@
 import { randomUUID } from "crypto";
 import { after } from "next/server";
 import { NextResponse } from "next/server";
+import {
+  buildConfirmUrl,
+  enqueueConfirmationEmailJob,
+} from "../../../lib/emailJobs";
 import { sendConfirmationEmail } from "../../../lib/email";
 import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
@@ -76,7 +80,7 @@ export async function POST(request: Request) {
       Date.now() + 24 * 60 * 60 * 1000
     ).toISOString();
 
-    const { error: insertError } = await supabaseAdmin
+    const { data: insertedRegistration, error: insertError } = await supabaseAdmin
       .from("registrations")
       .insert([
         {
@@ -91,7 +95,9 @@ export async function POST(request: Request) {
           confirmation_expires_at: confirmationExpiresAt,
           ticket_sent: false,
         },
-      ]);
+      ])
+      .select("id")
+      .single();
 
     if (insertError) {
       if (insertError.code === "23505") {
@@ -150,21 +156,32 @@ export async function POST(request: Request) {
 
     const siteUrl =
       process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
-    const confirmUrl = `${siteUrl}/confirm?token=${encodeURIComponent(
-      confirmationToken
-    )}&email=${encodeURIComponent(normalizedEmail)}`;
-
-    after(async () => {
-      const { error: emailError } = await sendConfirmationEmail({
-        email: normalizedEmail,
-        fullName: normalizedFullName,
-        confirmUrl,
-      });
-
-      if (emailError) {
-        console.error("Registration confirmation email error:", emailError);
-      }
+    const confirmUrl = buildConfirmUrl({
+      siteUrl,
+      token: confirmationToken,
+      email: normalizedEmail,
     });
+
+    const queued = await enqueueConfirmationEmailJob({
+      registrationId: insertedRegistration.id,
+      email: normalizedEmail,
+      fullName: normalizedFullName,
+      confirmationToken,
+    });
+
+    if (!queued) {
+      after(async () => {
+        const { error: emailError } = await sendConfirmationEmail({
+          email: normalizedEmail,
+          fullName: normalizedFullName,
+          confirmUrl,
+        });
+
+        if (emailError) {
+          console.error("Registration confirmation email error:", emailError);
+        }
+      });
+    }
 
     return NextResponse.json({
       status: "registered",
