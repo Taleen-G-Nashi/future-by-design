@@ -1,9 +1,7 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
+import { sendConfirmationEmail } from "../../../lib/email";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
-
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(request: Request) {
   try {
@@ -90,29 +88,10 @@ export async function POST(request: Request) {
       confirmationToken
     )}&email=${encodeURIComponent(normalizedEmail)}`;
 
-    const { error: emailError } = await resend.emails.send({
-      from: "Future By Design <noreply@futurebydesignforum.com>",
-      to: normalizedEmail,
-      subject: "Confirm your Future By Design registration",
-      html: `
-        <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-          <h2>Confirm your registration</h2>
-          <p>Hello ${registration.full_name},</p>
-          <p>Please confirm your registration for Future By Design.</p>
-
-          <a href="${confirmUrl}" style="display:inline-block;padding:12px 20px;background:#3D2B1F;color:#fff;text-decoration:none;border-radius:24px;">
-            Confirm Registration
-          </a>
-
-          <p style="margin-top:16px;color:#666;font-size:13px;">
-            This confirmation link expires after 24 hours.
-          </p>
-
-          <p style="margin-top:16px;color:#666;font-size:13px;">
-            Official tickets will be sent later by email.
-          </p>
-        </div>
-      `,
+    const { error: emailError } = await sendConfirmationEmail({
+      email: normalizedEmail,
+      fullName: registration.full_name,
+      confirmUrl,
     });
 
     if (emailError) {

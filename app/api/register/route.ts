@@ -1,0 +1,191 @@
+import { randomUUID } from "crypto";
+import { NextResponse } from "next/server";
+import { sendConfirmationEmail } from "../../../lib/email";
+import { supabaseAdmin } from "../../../lib/supabaseAdmin";
+
+const studentEmailAllowList = new Set(["nashitaleen@gmail.com"]);
+
+export async function POST(request: Request) {
+  try {
+    const { fullName, email, phone, department, year, role } =
+      await request.json();
+
+    const normalizedFullName =
+      typeof fullName === "string" ? fullName.trim() : "";
+    const normalizedEmail =
+      typeof email === "string" ? email.trim().toLowerCase() : "";
+    const normalizedPhone = typeof phone === "string" ? phone.trim() : "";
+    const normalizedDepartment =
+      typeof department === "string" ? department.trim() : "";
+    const normalizedYear = typeof year === "string" ? year.trim() : "";
+    const normalizedRole = role === "Instructor" ? "Instructor" : "Student";
+    const phoneDigits = normalizedPhone.replace(/\D/g, "");
+
+    if (!normalizedFullName) {
+      return NextResponse.json(
+        { error: "Full name is required." },
+        { status: 400 }
+      );
+    }
+
+    if (!normalizedEmail) {
+      return NextResponse.json(
+        { error: "Email address is required." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      normalizedRole === "Student" &&
+      !normalizedEmail.endsWith("@bau.edu.lb") &&
+      !studentEmailAllowList.has(normalizedEmail)
+    ) {
+      return NextResponse.json(
+        { error: "Please use your BAU email address." },
+        { status: 400 }
+      );
+    }
+
+    if (!normalizedPhone) {
+      return NextResponse.json(
+        { error: "Phone number is required." },
+        { status: 400 }
+      );
+    }
+
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      return NextResponse.json(
+        { error: "Please enter a valid phone number." },
+        { status: 400 }
+      );
+    }
+
+    if (!normalizedDepartment) {
+      return NextResponse.json(
+        { error: "Please select your department." },
+        { status: 400 }
+      );
+    }
+
+    if (!normalizedYear) {
+      return NextResponse.json(
+        { error: "Please select your year or category." },
+        { status: 400 }
+      );
+    }
+
+    const confirmationToken = randomUUID();
+    const confirmationExpiresAt = new Date(
+      Date.now() + 24 * 60 * 60 * 1000
+    ).toISOString();
+
+    const { error: insertError } = await supabaseAdmin
+      .from("registrations")
+      .insert([
+        {
+          full_name: normalizedFullName,
+          email: normalizedEmail,
+          phone: normalizedPhone,
+          department: normalizedDepartment,
+          year: normalizedYear,
+          role: normalizedRole,
+          status: "pending",
+          confirmation_token: confirmationToken,
+          confirmation_expires_at: confirmationExpiresAt,
+          ticket_sent: false,
+        },
+      ]);
+
+    if (insertError) {
+      if (insertError.code === "23505") {
+        const { data: registration, error: fetchError } = await supabaseAdmin
+          .from("registrations")
+          .select("email, status, confirmation_expires_at")
+          .eq("email", normalizedEmail)
+          .maybeSingle();
+
+        if (fetchError || !registration) {
+          return NextResponse.json(
+            {
+              error:
+                "This email is already registered. Please try resending your confirmation email.",
+              canResend: true,
+            },
+            { status: 409 }
+          );
+        }
+
+        if (registration.status === "confirmed") {
+          return NextResponse.json(
+            {
+              status: "confirmed",
+              message:
+                "You are already registered and confirmed for this event.",
+              canResend: false,
+            },
+            { status: 409 }
+          );
+        }
+
+        const isExpired =
+          registration.confirmation_expires_at &&
+          new Date(registration.confirmation_expires_at) < new Date();
+
+        return NextResponse.json(
+          {
+            status: isExpired ? "expired" : "pending",
+            message: isExpired
+              ? "Your previous confirmation link has expired. Please resend the confirmation email below."
+              : "You already registered. Please check your email to confirm your registration. If you cannot find the email, you can resend it below.",
+            canResend: true,
+          },
+          { status: 409 }
+        );
+      }
+
+      console.error("Registration insert error:", insertError);
+
+      return NextResponse.json(
+        { error: "Could not save your registration." },
+        { status: 500 }
+      );
+    }
+
+    const siteUrl =
+      process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    const confirmUrl = `${siteUrl}/confirm?token=${encodeURIComponent(
+      confirmationToken
+    )}&email=${encodeURIComponent(normalizedEmail)}`;
+
+    const { error: emailError } = await sendConfirmationEmail({
+      email: normalizedEmail,
+      fullName: normalizedFullName,
+      confirmUrl,
+    });
+
+    if (emailError) {
+      console.error("Registration confirmation email error:", emailError);
+
+      return NextResponse.json(
+        {
+          error:
+            "Your registration was saved, but the confirmation email could not be sent. You can try resending it below.",
+          canResend: true,
+        },
+        { status: 202 }
+      );
+    }
+
+    return NextResponse.json({
+      status: "registered",
+      message: "Please check your email to confirm your registration.",
+    });
+  } catch (error) {
+    console.error("Registration route error:", error);
+
+    return NextResponse.json(
+      { error: "Something went wrong. Please try again." },
+      { status: 500 }
+    );
+  }
+}

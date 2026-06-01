@@ -1,15 +1,14 @@
-import { cookies } from "next/headers";
 import { supabaseAdmin } from "../../lib/supabaseAdmin";
 import AdminAddAttendee from "../../components/AdminAddAttendee";
 import AdminRegistrationsTable from "../../components/AdminRegistrationsTable";
 import AdminLogin from "../../components/AdminLogin";
 import AdminLogoutButton from "../../components/AdminLogoutButton";
+import { isAdminAuthorized } from "../../lib/adminAuth";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const cookieStore = await cookies();
-  const isAuthorized = cookieStore.get("admin-auth")?.value === "true";
+  const isAuthorized = await isAdminAuthorized();
 
   if (!isAuthorized) {
     return <AdminLogin />;

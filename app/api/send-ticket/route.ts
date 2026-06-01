@@ -1,32 +1,33 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { isAdminAuthorized } from "../../../lib/adminAuth";
+import { sendTicketEmail } from "../../../lib/email";
 
 export async function POST(request: Request) {
+  const isAuthorized = await isAdminAuthorized();
+
+  if (!isAuthorized) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { email, fullName, role } = await request.json();
 
-  const { error } = await resend.emails.send({
-    from: "Future By Design <noreply@futurebydesignforum.com>",
-    to: email,
-    subject: "Your Future By Design ticket is confirmed",
-    html: `
-      <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-        <h2>Your registration is confirmed</h2>
-        <p>Hello ${fullName},</p>
-        <p>Your ticket for <strong>Future By Design</strong> has been confirmed.</p>
+  const normalizedEmail =
+    typeof email === "string" ? email.trim().toLowerCase() : "";
+  const normalizedFullName =
+    typeof fullName === "string" ? fullName.trim() : "";
+  const normalizedRole = typeof role === "string" ? role.trim() : "";
 
-        <div style="border:1px solid #D8C7B5; padding:16px; border-radius:16px; margin-top:20px;">
-          <p><strong>Name:</strong> ${fullName}</p>
-          <p><strong>Email:</strong> ${email}</p>
-          <p><strong>Role:</strong> ${role}</p>
-          <p><strong>Status:</strong> Confirmed</p>
-          <p><strong>Location:</strong> Omar Houri Hall, BAU Debbieh</p>
-        </div>
+  if (!normalizedEmail || !normalizedFullName || !normalizedRole) {
+    return NextResponse.json(
+      { error: "Email, full name, and role are required." },
+      { status: 400 }
+    );
+  }
 
-        <p style="margin-top:20px;">Please keep this email with you on the day of the event.</p>
-      </div>
-    `,
+  const { error } = await sendTicketEmail({
+    email: normalizedEmail,
+    fullName: normalizedFullName,
+    role: normalizedRole,
   });
 
   if (error) {

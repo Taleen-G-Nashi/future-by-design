@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { isAdminAuthorized } from "../../../lib/adminAuth";
+import { sendTicketEmail } from "../../../lib/email";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
 export async function POST(request: Request) {
-  const cookieStore = await cookies();
-  const isAuthorized = cookieStore.get("admin-auth")?.value === "true";
+  const isAuthorized = await isAdminAuthorized();
 
   if (!isAuthorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -25,40 +25,43 @@ export async function POST(request: Request) {
     );
   }
 
-  const ticketResponse = await fetch(
-    `${process.env.NEXT_PUBLIC_SITE_URL}/api/send-ticket`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: registration.email,
-        fullName: registration.full_name,
-        role: registration.role,
-      }),
-    }
-  );
+  if (registration.status !== "confirmed") {
+    return NextResponse.json(
+      { error: "Only confirmed registrations can receive tickets." },
+      { status: 400 }
+    );
+  }
 
-  if (!ticketResponse.ok) {
-    const ticketError = await ticketResponse.json();
+  const { error: ticketError } = await sendTicketEmail({
+    email: registration.email,
+    fullName: registration.full_name,
+    role: registration.role,
+  });
+
+  if (ticketError) {
     console.error("Ticket resend error:", ticketError);
 
     return NextResponse.json(
       {
-        error:
-          ticketError?.error?.message ||
-          ticketError?.error ||
-          "Ticket email could not be sent.",
+        error: ticketError.message || "Ticket email could not be sent.",
       },
       { status: 500 }
     );
   }
 
-  await supabaseAdmin
+  const { error: updateError } = await supabaseAdmin
     .from("registrations")
     .update({ ticket_sent: true })
     .eq("id", registrationId);
+
+  if (updateError) {
+    console.error("Ticket sent update error:", updateError);
+
+    return NextResponse.json(
+      { error: "Ticket was sent, but the registration could not be updated." },
+      { status: 500 }
+    );
+  }
 
   return NextResponse.json({ success: true });
 }

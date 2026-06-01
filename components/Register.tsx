@@ -1,7 +1,6 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { supabase } from "../lib/supabase";
 
 const departments = [
   "Architecture",
@@ -23,37 +22,6 @@ const studentYears = [
 ];
 
 const instructorCategories = ["Instructor", "Staff", "Guest", "Other"];
-
-function createConfirmationToken() {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
-    return crypto.randomUUID();
-  }
-
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.getRandomValues === "function"
-  ) {
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-
-    const hex = Array.from(bytes, (byte) =>
-      byte.toString(16).padStart(2, "0")
-    ).join("");
-
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(
-      12,
-      16
-    )}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-  }
-
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
 
 async function fetchWithTimeout(
   url: string,
@@ -125,28 +93,6 @@ export default function Register() {
     setResendEmail("");
   }
 
-  async function sendConfirmationEmail({
-    targetEmail,
-    targetName,
-    token,
-  }: {
-    targetEmail: string;
-    targetName: string;
-    token: string;
-  }) {
-    return fetchWithTimeout("/api/send-confirmation", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: targetEmail,
-        fullName: targetName,
-        token,
-      }),
-    });
-  }
-
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -209,113 +155,41 @@ export default function Register() {
     resetResendState();
 
     try {
-      const confirmationToken = createConfirmationToken();
-
-      const confirmationExpiresAt = new Date(
-        Date.now() + 24 * 60 * 60 * 1000
-      ).toISOString();
-
-      const { error } = await supabase.from("registrations").insert([
-        {
-          full_name: fullName.trim(),
+      const response = await fetchWithTimeout("/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fullName,
           email: normalizedEmail,
           phone: normalizedPhone,
           department,
           year,
           role,
-          status: "pending",
-          confirmation_token: confirmationToken,
-          confirmation_expires_at: confirmationExpiresAt,
-          ticket_sent: false,
-        },
-      ]);
+        }),
+      });
 
-      if(error){
-     if (error.code === "23505") {
-  try {
-    const checkResponse = await fetchWithTimeout("/api/check-registration", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: normalizedEmail,
-      }),
-    });
+      const result = await response.json();
 
-    const checkResult = await checkResponse.json();
-
-    if (!checkResponse.ok) {
-      console.error(checkResult);
-
-      setResendEmail(normalizedEmail);
-      setCanResendConfirmation(true);
-
-      showMessage(
-        "This email is already registered. If you have not confirmed your registration yet, please check your email or resend the confirmation below.",
-        "warning"
-      );
-
-      return;
-    }
-
-    setResendEmail(normalizedEmail);
-    setCanResendConfirmation(Boolean(checkResult.canResend));
-
-    showMessage(
-      checkResult.message ||
-        "This email is already registered. Please check your email.",
-      checkResult.status === "confirmed" ? "info" : "warning"
-    );
-
-    return;
-  } catch (checkError) {
-    console.error("Check registration request failed:", checkError);
-
-    setResendEmail(normalizedEmail);
-    setCanResendConfirmation(true);
-
-    showMessage(
-      "This email is already registered. If you have not confirmed your registration yet, please check your email or resend the confirmation below.",
-      "warning"
-    );
-
-    return;
-  }
-}
-      }
-
-      let emailResponse: Response;
-
-      try {
-        emailResponse = await sendConfirmationEmail({
-          targetEmail: normalizedEmail,
-          targetName: fullName.trim(),
-          token: confirmationToken,
-        });
-      } catch (emailError) {
-        console.error("Confirmation email timeout/error:", emailError);
+      if (!response.ok || response.status === 202) {
         setResendEmail(normalizedEmail);
-        setCanResendConfirmation(true);
+        setCanResendConfirmation(Boolean(result.canResend));
         showMessage(
-          "Your registration was saved, but the confirmation email took too long to send. You can try resending it below.",
-          "error"
-        );
-        return;
-      }
-
-      if (!emailResponse.ok) {
-        setResendEmail(normalizedEmail);
-        setCanResendConfirmation(true);
-        showMessage(
-          "Your registration was saved, but the confirmation email could not be sent. You can try resending it below.",
-          "error"
+          result.error ||
+            result.message ||
+            "Could not complete registration. Please try again.",
+          result.status === "confirmed"
+            ? "info"
+            : response.status === 409
+            ? "warning"
+            : "error"
         );
         return;
       }
 
       showMessage(
-        "Please check your email to confirm your registration.",
+        result.message || "Please check your email to confirm your registration.",
         "success"
       );
       resetResendState();
@@ -328,6 +202,16 @@ export default function Register() {
       setRole("Student");
     } catch (unexpectedError) {
       console.error("Registration unexpected error:", unexpectedError);
+      if (unexpectedError instanceof DOMException && unexpectedError.name === "AbortError") {
+        setResendEmail(normalizedEmail);
+        setCanResendConfirmation(true);
+        showMessage(
+          "Your registration request took too long. If your registration was saved, you can try resending the confirmation email below.",
+          "error"
+        );
+        return;
+      }
+
       showMessage("Something went wrong. Please try again.", "error");
     } finally {
       setIsSubmitting(false);

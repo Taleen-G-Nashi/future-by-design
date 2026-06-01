@@ -1,17 +1,13 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { sendConfirmationEmail } from "../../../lib/email";
+import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
 export async function POST(request: Request) {
   try {
-    const { email, fullName, token } = await request.json();
+    const { email, token } = await request.json();
 
     const normalizedEmail =
       typeof email === "string" ? email.trim().toLowerCase() : "";
-
-    const normalizedFullName =
-      typeof fullName === "string" ? fullName.trim() : "there";
 
     const confirmationToken = typeof token === "string" ? token : "";
 
@@ -32,38 +28,37 @@ export async function POST(request: Request) {
     const siteUrl =
       process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
 
+    const { data: registration, error: fetchError } = await supabaseAdmin
+      .from("registrations")
+      .select("email, full_name, confirmation_token, status")
+      .eq("email", normalizedEmail)
+      .eq("confirmation_token", confirmationToken)
+      .maybeSingle();
+
+    if (fetchError) {
+      console.error("Send confirmation lookup error:", fetchError);
+
+      return NextResponse.json(
+        { error: "Could not verify this confirmation request." },
+        { status: 500 }
+      );
+    }
+
+    if (!registration || registration.status === "confirmed") {
+      return NextResponse.json(
+        { error: "Confirmation request is invalid." },
+        { status: 404 }
+      );
+    }
+
     const confirmUrl = `${siteUrl}/confirm?token=${encodeURIComponent(
       confirmationToken
     )}&email=${encodeURIComponent(normalizedEmail)}`;
 
-    const { error: emailError } = await resend.emails.send({
-      from: "Future By Design <noreply@futurebydesignforum.com>",
-      to: normalizedEmail,
-      subject: "Confirm your Future By Design registration",
-      html: `
-        <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-          <h2>Confirm your registration</h2>
-
-          <p>Hello ${normalizedFullName},</p>
-
-          <p>
-            Thank you for registering for Future By Design.
-            Please confirm your registration by opening the link below.
-          </p>
-
-          <a href="${confirmUrl}" style="display:inline-block;padding:12px 20px;background:#3D2B1F;color:#fff;text-decoration:none;border-radius:24px;">
-            Open Confirmation Page
-          </a>
-
-          <p style="margin-top:16px;color:#666;font-size:13px;">
-            On the confirmation page, you will need to click the confirmation button to complete your registration.
-          </p>
-
-          <p style="margin-top:16px;color:#666;font-size:13px;">
-            Official tickets will be sent later by email.
-          </p>
-        </div>
-      `,
+    const { error: emailError } = await sendConfirmationEmail({
+      email: normalizedEmail,
+      fullName: registration.full_name,
+      confirmUrl,
     });
 
     if (emailError) {

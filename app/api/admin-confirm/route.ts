@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { isAdminAuthorized } from "../../../lib/adminAuth";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
 export async function POST(request: Request) {
-  const cookieStore = await cookies();
-  const isAuthorized = cookieStore.get("admin-auth")?.value === "true";
+  const isAuthorized = await isAdminAuthorized();
 
   if (!isAuthorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -12,7 +11,7 @@ export async function POST(request: Request) {
 
   const { registrationId } = await request.json();
 
-  const { error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from("registrations")
     .update({
       status: "confirmed",
@@ -21,14 +20,16 @@ export async function POST(request: Request) {
       confirmation_expires_at: null,
       ticket_sent: false,
     })
-    .eq("id", registrationId);
+    .eq("id", registrationId)
+    .select("id")
+    .maybeSingle();
 
-  if (error) {
+  if (error || !data) {
     console.error("Admin confirm error:", error);
 
     return NextResponse.json(
-      { error: error.message || "Could not confirm attendee." },
-      { status: 500 }
+      { error: error?.message || "Registration not found." },
+      { status: error ? 500 : 404 }
     );
   }
 

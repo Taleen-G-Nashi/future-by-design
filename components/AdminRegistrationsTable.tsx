@@ -25,6 +25,7 @@ export default function AdminRegistrationsTable({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [sendingTicketId, setSendingTicketId] = useState<string | null>(null);
 
   const filteredRegistrations = useMemo(() => {
     return registrations
@@ -184,6 +185,31 @@ export default function AdminRegistrationsTable({
     window.location.reload();
   }
 
+  async function sendTicket(registrationId: string) {
+    setSendingTicketId(registrationId);
+
+    const response = await fetch("/api/admin-resend-ticket", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        registrationId,
+      }),
+    });
+
+    setSendingTicketId(null);
+
+    if (!response.ok) {
+      const data = await response.json();
+      alert(data.error || "Could not send ticket.");
+      return;
+    }
+
+    window.location.reload();
+  }
+
   return (
     <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -309,9 +335,16 @@ export default function AdminRegistrationsTable({
                     )}
 
                     {person.status === "confirmed" && !person.ticket_sent && (
-                      <span className="rounded-full border border-[#B79B7B] px-4 py-2 text-xs font-semibold text-[#7A6758]">
-                        Ticket later
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => sendTicket(person.id)}
+                        disabled={sendingTicketId === person.id}
+                        className="rounded-full border border-[#3D2B1F] px-4 py-2 text-xs font-semibold text-[#3D2B1F] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {sendingTicketId === person.id
+                          ? "Sending..."
+                          : "Send ticket"}
+                      </button>
                     )}
 
                     {person.ticket_sent && (

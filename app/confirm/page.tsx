@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { supabaseAdmin } from "../../lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -25,12 +26,12 @@ function ConfirmationShell({
 
         {children}
 
-        <a
+        <Link
           href="/"
           className="mt-10 inline-block rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-8 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
         >
           Back to Website
-        </a>
+        </Link>
       </div>
     </main>
   );
