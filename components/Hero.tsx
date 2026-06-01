@@ -7,7 +7,7 @@ export default function Hero() {
       {/* Right-side image */}
       <div className="absolute right-0 top-0 h-full w-full md:w-[55%] opacity-20 md:opacity-100">
         <img
-          src="/images/hero-bg.png"
+          src="/images/hero-bg.webp"
           alt="Future By Design visual"
           className="h-full w-full object-cover object-center"
         />

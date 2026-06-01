@@ -3,35 +3,35 @@ import SpeakerCard from "./SpeakerCard";
 const speakers = [
   {
     name: "Dr. Hidab Zebian",
-    image: "/images/hidab.jpg",
+    image: "/images/hidab.webp",
     title: "Professional Lawyer & Doctor in Public Law",
     description:
       "A distinguished legal voice in public law, rights, and legal institutions, with a strong commitment to women's rights, self-advocacy, and the role of law in advancing justice.",
   },
   {
     name: "Rola Tabesh",
-    image: "/images/rola.jpg",
+    image: "/images/rola.webp",
     title: "Lawyer, Former MP & Founder of Tabsh Law Firm",
     description:
       "A legal and public leadership figure with experience across law, parliamentary work, governance, and institutional decision-making, bringing a strong perspective on women's participation in public life.",
   },
   {
     name: "Hanadi Nahas",
-    image: "/images/hanadi.jpg",
+    image: "/images/hanadi.webp",
     title: "Founder, Healthcare Strategist & Public Policy Expert",
     description:
       "Former Founder & GM of AccessCore, with over 20 years of experience in market access, health policy, patient access systems, and strategic healthcare development across Lebanon and the region.",
   },
   {
     name: "Sarah Rita Kattan",
-    image: "/images/sarah.jpg",
+    image: "/images/sarah.webp",
     title: "Architect, AUB Lecturer & Community Design Leader",
     description:
       "An architect, educator, and social impact leader bridging architecture, community-centered design, and civic engagement, with work focused on designing spaces that empower people and communities.",
   },
   {
     name: "Reine Metlej",
-    image: "/images/reine.jpg",
+    image: "/images/reine.webp",
     title: "Forbes 30 Under 30 Honoree & Sustainability Consultant",
     description:
       "A business and sustainability consultant, former Advisor to Lebanon's Minister of Industry, and award-winning entrepreneur working across startups, MSMEs, innovation, ESG, and sustainable development.",
