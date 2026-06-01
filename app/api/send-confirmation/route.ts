@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
 import { sendConfirmationEmail } from "../../../lib/email";
+import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
 export async function POST(request: Request) {
   try {
+    const limited = rateLimit(request, {
+      key: "send-confirmation",
+      limit: 8,
+      windowMs: 10 * 60 * 1000,
+    });
+
+    if (limited) return limited;
+
     const { email, token } = await request.json();
 
     const normalizedEmail =

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 
 const navItems = [
@@ -42,17 +43,13 @@ export default function Navbar() {
           className="flex w-[190px] flex-col items-start leading-none sm:w-[215px]"
         >
       
-          <img
+          <Image
             src="/images/bau-logo.jpg"
             alt="Beirut Arab University logo"
-            style={{
-              width: "175px",
-              maxWidth: "175px",
-              height: "auto",
-              display: "block",
-              marginTop: "0",
-              filter: "contrast(1.2) saturate(0.75) brightness(0.82)",
-            }}
+            width={175}
+            height={58}
+            priority
+            className="block h-auto w-[175px] max-w-[175px] contrast-125 saturate-75 brightness-75"
           />
         </a>
 

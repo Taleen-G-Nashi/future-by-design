@@ -1,10 +1,20 @@
 import { randomUUID } from "crypto";
+import { after } from "next/server";
 import { NextResponse } from "next/server";
 import { sendConfirmationEmail } from "../../../lib/email";
+import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
 export async function POST(request: Request) {
   try {
+    const limited = rateLimit(request, {
+      key: "register",
+      limit: 12,
+      windowMs: 60 * 1000,
+    });
+
+    if (limited) return limited;
+
     const { fullName, email, phone, department, year, role } =
       await request.json();
 
@@ -144,28 +154,22 @@ export async function POST(request: Request) {
       confirmationToken
     )}&email=${encodeURIComponent(normalizedEmail)}`;
 
-    const { error: emailError } = await sendConfirmationEmail({
-      email: normalizedEmail,
-      fullName: normalizedFullName,
-      confirmUrl,
+    after(async () => {
+      const { error: emailError } = await sendConfirmationEmail({
+        email: normalizedEmail,
+        fullName: normalizedFullName,
+        confirmUrl,
+      });
+
+      if (emailError) {
+        console.error("Registration confirmation email error:", emailError);
+      }
     });
-
-    if (emailError) {
-      console.error("Registration confirmation email error:", emailError);
-
-      return NextResponse.json(
-        {
-          error:
-            "Your registration was saved, but the confirmation email could not be sent. You can try resending it below.",
-          canResend: true,
-        },
-        { status: 202 }
-      );
-    }
 
     return NextResponse.json({
       status: "registered",
-      message: "Please check your email to confirm your registration.",
+      message:
+        "Registration saved. Please check your email to confirm your registration. The email may take a few minutes to arrive.",
     });
   } catch (error) {
     console.error("Registration route error:", error);

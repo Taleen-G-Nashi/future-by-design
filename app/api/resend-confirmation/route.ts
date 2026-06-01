@@ -1,10 +1,20 @@
 import { randomUUID } from "crypto";
+import { after } from "next/server";
 import { NextResponse } from "next/server";
 import { sendConfirmationEmail } from "../../../lib/email";
+import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
 export async function POST(request: Request) {
   try {
+    const limited = rateLimit(request, {
+      key: "resend-confirmation",
+      limit: 5,
+      windowMs: 10 * 60 * 1000,
+    });
+
+    if (limited) return limited;
+
     const { email } = await request.json();
 
     const normalizedEmail =
@@ -88,26 +98,23 @@ export async function POST(request: Request) {
       confirmationToken
     )}&email=${encodeURIComponent(normalizedEmail)}`;
 
-    const { error: emailError } = await sendConfirmationEmail({
-      email: normalizedEmail,
-      fullName: registration.full_name,
-      confirmUrl,
+    after(async () => {
+      const { error: emailError } = await sendConfirmationEmail({
+        email: normalizedEmail,
+        fullName: registration.full_name,
+        confirmUrl,
+      });
+
+      if (emailError) {
+        console.error("Resend confirmation email error:", emailError);
+      }
     });
-
-    if (emailError) {
-      console.error("Resend confirmation email error:", emailError);
-
-      return NextResponse.json(
-        { error: "Confirmation email could not be sent." },
-        { status: 500 }
-      );
-    }
 
     return NextResponse.json({
       status: "resent",
       message: needsNewToken
-        ? "Your previous confirmation link expired. We sent you a new confirmation email."
-        : "We sent you another confirmation email.",
+        ? "Your previous confirmation link expired. We are sending you a new confirmation email."
+        : "We are sending you another confirmation email.",
     });
   } catch (error) {
     console.error("Resend confirmation route error:", error);
