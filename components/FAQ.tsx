@@ -6,32 +6,32 @@ const faqs = [
   {
     question: "Who can attend the event?",
     answer:
-      "The event is open to all Beirut Arab University students across all majors and academic years.",
+      "The event is open to BAU students from all faculties and years, as well as alumni, invited guests, and university representatives.",
   },
   {
     question: "Is registration required?",
     answer:
-      "Yes. Students are required to register in advance to reserve their spot and receive their QR attendance pass.",
+      "Yes. Registration is required to help us manage seating, check-in, and event logistics. Please bring your ticket and university ID with you on the event day.",
   },
   {
-    question: "Will attendance be recorded?",
+    question: "Will I receive a confirmation after registering?",
     answer:
-      "Yes. Attendance will be verified through the personal QR code provided after registration.",
+      "Yes. After submitting the registration form, you will receive a confirmation email. Event tickets will be sent closer to the event date. Please make sure to use a valid email address.",
   },
   {
-    question: "What should I bring with me?",
+    question: "What happens if I register but can no longer attend?",
     answer:
-      "Please bring your university ID and your QR code confirmation on the day of the event.",
+      "Please let the organizing team know as early as possible so your seat can be made available to someone else.",
+  },
+  {
+    question: "What is the event about?",
+    answer:
+      "The event brings together accomplished women from different fields to share their leadership journeys, career experiences, challenges, and lessons with students.",
   },
   {
     question: "Will there be a Q&A session?",
     answer:
-      "Yes. Students will have the opportunity to ask questions and engage directly with the guest speakers.",
-  },
-  {
-    question: "Where will the event take place?",
-    answer:
-      "The event will be hosted at Beirut Arab University — Debbieh Campus, Omar Houri Hall.",
+      "Yes. There will be a short moderated Q&A/panel segment where selected audience questions may be addressed.",
   },
 ];
 
@@ -46,7 +46,7 @@ export default function FAQ() {
             FAQ
           </p>
 
-          <h2 className="font-serif text-5xl md:text-6xl text-[#3D2B1F]">
+          <h2 className="font-serif text-5xl text-[#3D2B1F] md:text-6xl">
             Before You Register
           </h2>
         </div>
@@ -70,7 +70,7 @@ export default function FAQ() {
                   </span>
 
                   <span className="text-2xl text-[#9B7653]">
-                    {isOpen ? "−" : "+"}
+                    {isOpen ? "-" : "+"}
                   </span>
                 </button>
 
