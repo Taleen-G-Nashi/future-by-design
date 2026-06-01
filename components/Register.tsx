@@ -123,12 +123,6 @@ export default function Register() {
 
     if (!normalizedEmail) {
       newErrors.email = "Email address is required.";
-    } else if (
-      role === "Student" &&
-      !normalizedEmail.endsWith("@bau.edu.lb") &&
-      normalizedEmail !== "nashitaleen@gmail.com"
-    ) {
-      newErrors.email = "Please use your BAU email address.";
     }
 
     const phoneDigits = normalizedPhone.replace(/\D/g, "");
@@ -387,7 +381,7 @@ export default function Register() {
               </label>
               <input
                 type="email"
-                placeholder="name@bau.edu.lb"
+                placeholder="name@gmail.com"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);

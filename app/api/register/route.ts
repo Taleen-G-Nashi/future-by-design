@@ -3,8 +3,6 @@ import { NextResponse } from "next/server";
 import { sendConfirmationEmail } from "../../../lib/email";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
-const studentEmailAllowList = new Set(["nashitaleen@gmail.com"]);
-
 export async function POST(request: Request) {
   try {
     const { fullName, email, phone, department, year, role } =
@@ -31,17 +29,6 @@ export async function POST(request: Request) {
     if (!normalizedEmail) {
       return NextResponse.json(
         { error: "Email address is required." },
-        { status: 400 }
-      );
-    }
-
-    if (
-      normalizedRole === "Student" &&
-      !normalizedEmail.endsWith("@bau.edu.lb") &&
-      !studentEmailAllowList.has(normalizedEmail)
-    ) {
-      return NextResponse.json(
-        { error: "Please use your BAU email address." },
         { status: 400 }
       );
     }
