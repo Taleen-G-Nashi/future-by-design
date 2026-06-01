@@ -44,6 +44,16 @@ async function fetchWithTimeout(
   }
 }
 
+async function readJsonResponse(response: Response) {
+  const contentType = response.headers.get("content-type") || "";
+
+  if (!contentType.includes("application/json")) {
+    return {};
+  }
+
+  return response.json();
+}
+
 export default function Register() {
   const [role, setRole] = useState("Student");
   const [fullName, setFullName] = useState("");
@@ -170,7 +180,7 @@ export default function Register() {
         }),
       });
 
-      const result = await response.json();
+      const result = await readJsonResponse(response);
 
       if (!response.ok || response.status === 202) {
         setResendEmail(normalizedEmail);
@@ -178,7 +188,7 @@ export default function Register() {
         showMessage(
           result.error ||
             result.message ||
-            "Could not complete registration. Please try again.",
+            "Could not complete registration. Please refresh the page and try again.",
           result.status === "confirmed"
             ? "info"
             : response.status === 409
@@ -243,7 +253,7 @@ export default function Register() {
         }),
       });
 
-      const result = await response.json();
+      const result = await readJsonResponse(response);
 
       if (!response.ok) {
         showMessage(
