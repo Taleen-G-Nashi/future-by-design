@@ -133,6 +133,30 @@ export default async function ConfirmPage({
 }
 
   if (!token) {
+    if (normalizedEmail) {
+      const { data: existingRegistration, error: existingError } =
+        await supabaseAdmin
+          .from("registrations")
+          .select("*")
+          .eq("email", normalizedEmail)
+          .maybeSingle();
+
+      if (existingError) {
+        console.error("Missing-token email lookup error:", existingError);
+      }
+
+      if (existingRegistration?.status === "confirmed") {
+        return (
+          <ConfirmationShell
+            title="Already Confirmed"
+            message="Your registration is already confirmed. No further action is needed."
+          >
+            <RegistrationDetails registration={existingRegistration} />
+          </ConfirmationShell>
+        );
+      }
+    }
+
     return (
       <ConfirmationShell
         title="Invalid Confirmation Link"
@@ -145,6 +169,7 @@ export default async function ConfirmPage({
     .from("registrations")
     .select("*")
     .eq("confirmation_token", token)
+    .eq("email", normalizedEmail)
     .maybeSingle();
 
   if (fetchError) {

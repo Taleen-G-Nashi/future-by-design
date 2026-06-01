@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
     const baseUrl = new URL(request.url).origin;
 
-    if (!token) {
+    if (!token || !email) {
       return NextResponse.redirect(
         `${baseUrl}/confirm?email=${encodeURIComponent(email)}&error=invalid`,
         303
@@ -25,6 +25,7 @@ export async function POST(request: Request) {
       .from("registrations")
       .select("*")
       .eq("confirmation_token", token)
+      .eq("email", email)
       .maybeSingle();
 
     if (fetchError) {
@@ -90,6 +91,8 @@ export async function POST(request: Request) {
       .update({
         status: "confirmed",
         confirmed_at: new Date().toISOString(),
+        confirmation_token: null,
+        confirmation_expires_at: null,
       })
       .eq("id", registration.id);
 
