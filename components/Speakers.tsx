@@ -9,7 +9,7 @@ const speakers = [
       "A distinguished legal voice in public law, rights, and legal institutions, with a strong commitment to women's rights, self-advocacy, and the role of law in advancing justice.",
   },
   {
-    name: "Rola Tabesh Jaroudi",
+    name: "Rola Tabesh",
     image: "/images/rola.jpg",
     title: "Lawyer, Former MP & Founder of Tabsh Law Firm",
     description:
@@ -55,7 +55,7 @@ export default function Speakers() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-5">
           {speakers.map((speaker) => (
             <SpeakerCard key={speaker.name} {...speaker} />
           ))}
