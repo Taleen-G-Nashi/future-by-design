@@ -48,7 +48,6 @@ export default function Navbar() {
             alt="Beirut Arab University logo"
             width={175}
             height={58}
-            priority
             className="block h-auto w-[175px] max-w-[175px] contrast-125 saturate-75 brightness-75"
           />
         </a>

@@ -1,7 +1,3 @@
-"use client";
-
-import { useState } from "react";
-
 const faqs = [
   {
     question: "Who can attend the event?",
@@ -36,8 +32,6 @@ const faqs = [
 ];
 
 export default function FAQ() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
-
   return (
     <section id="faq" className="border-t border-[#D8C7B5] px-6 py-12 md:py-24">
       <div className="mx-auto max-w-5xl">
@@ -52,36 +46,31 @@ export default function FAQ() {
         </div>
 
         <div className="space-y-4">
-          {faqs.map((faq, index) => {
-            const isOpen = openIndex === index;
+          {faqs.map((faq, index) => (
+            <details
+              key={faq.question}
+              name="faq"
+              open={index === 0}
+              className="group rounded-[24px] border border-[#D8C7B5] bg-[#F7F1EA]/70 px-6 shadow-[0_10px_35px_rgba(61,43,31,0.04)]"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-left md:gap-6 md:py-6 [&::-webkit-details-marker]:hidden">
+                <span className="font-serif text-xl text-[#3D2B1F] md:text-2xl">
+                  {faq.question}
+                </span>
 
-            return (
-              <div
-                key={faq.question}
-                className="rounded-[24px] border border-[#D8C7B5] bg-[#F7F1EA]/70 px-6 shadow-[0_10px_35px_rgba(61,43,31,0.04)]"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenIndex(isOpen ? null : index)}
-                  className="flex w-full items-center justify-between gap-4 py-3 text-left md:gap-6 md:py-6"
-                >
-                  <span className="font-serif text-xl text-[#3D2B1F] md:text-2xl">
-                    {faq.question}
-                  </span>
+                <span className="text-2xl text-[#9B7653] group-open:hidden">
+                  +
+                </span>
+                <span className="hidden text-2xl text-[#9B7653] group-open:inline">
+                  -
+                </span>
+              </summary>
 
-                  <span className="text-2xl text-[#9B7653]">
-                    {isOpen ? "-" : "+"}
-                  </span>
-                </button>
-
-                {isOpen && (
-                  <p className="pb-4 text-sm leading-6 text-[#5C4A3D] md:pb-6 md:text-base md:leading-7">
-                    {faq.answer}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+              <p className="pb-4 text-sm leading-6 text-[#5C4A3D] md:pb-6 md:text-base md:leading-7">
+                {faq.answer}
+              </p>
+            </details>
+          ))}
         </div>
       </div>
     </section>
