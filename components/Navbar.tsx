@@ -39,18 +39,19 @@ export default function Navbar() {
       <div className="relative mx-auto flex h-[82px] max-h-[82px] w-full items-center justify-between px-6 md:px-10">
         <a
           href="#home"
-          className="flex w-[145px] flex-col items-start leading-none sm:w-[165px]"
+          className="flex w-[190px] flex-col items-start leading-none sm:w-[215px]"
         >
       
           <img
             src="/images/bau-logo.jpg"
             alt="Beirut Arab University logo"
             style={{
-              width: "120px",
-              maxWidth: "120px",
+              width: "175px",
+              maxWidth: "175px",
               height: "auto",
               display: "block",
-              marginTop: "4px",
+              marginTop: "0",
+              filter: "contrast(1.2) saturate(0.75) brightness(0.82)",
             }}
           />
         </a>

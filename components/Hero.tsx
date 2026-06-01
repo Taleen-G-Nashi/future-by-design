@@ -17,7 +17,7 @@ export default function Hero() {
       <div className="absolute inset-0 bg-gradient-to-r from-[#EAE0D5] from-[0%] via-[#EAE0D5]/95 via-[42%] to-[#EAE0D5]/10 to-[72%]" />
 
       {/* Content */}
-      <div className="relative z-10 max-w-2xl ml-0 md:ml-10 text-center md:text-left -mt-8 md:mt-0">
+      <div className="relative z-10 max-w-2xl ml-0 md:ml-10 text-center md:text-left mt-4 md:mt-0">
         
         <h1 className="font-serif text-5xl leading-[0.95] text-[#3D2B1F] md:text-8xl">
           Future
