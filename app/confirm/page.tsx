@@ -14,21 +14,21 @@ function ConfirmationShell({
   children?: ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-[#EAE0D5] px-6 py-32 text-center text-[#3D2B1F]">
-      <div className="mx-auto max-w-2xl rounded-[32px] border border-[#D8C7B5] bg-[#F7F1EA] px-8 py-14 shadow-[0_20px_60px_rgba(61,43,31,0.08)]">
-        <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#9B7653]">
+    <main className="min-h-screen bg-[#F8F5EF] px-6 py-32 text-center text-[#0B376D]">
+      <div className="mx-auto max-w-2xl rounded-[32px] border border-[#D8C7B5] bg-[#FBF8F2] px-8 py-14 shadow-[0_20px_60px_rgba(11,55,109,0.1)]">
+        <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#B8860B]">
           Future By Design
         </p>
 
         <h1 className="font-serif text-5xl">{title}</h1>
 
-        <p className="mt-6 text-[#5C4A3D]">{message}</p>
+        <p className="mt-6 text-[#2F4057]">{message}</p>
 
         {children}
 
         <Link
           href="/"
-          className="mt-10 inline-block rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-8 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
+          className="mt-10 inline-block rounded-full border border-[#B8860B] bg-[#B8860B] px-8 py-4 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] transition hover:bg-[#9A6B08]"
         >
           Back to Website
         </Link>
@@ -48,7 +48,7 @@ function RegistrationDetails({
   };
 }) {
   return (
-    <div className="mt-8 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F3] p-6 text-left">
+    <div className="mt-8 rounded-2xl border border-[#D8C7B5] bg-[#FBF8F2] p-6 text-left text-[#2F4057]">
       <p>
         <strong>Name:</strong> {registration.full_name}
       </p>
@@ -255,7 +255,7 @@ export default async function ConfirmPage({
 
         <button
           type="submit"
-          className="rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-8 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
+          className="rounded-full border border-[#B8860B] bg-[#B8860B] px-8 py-4 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] transition hover:bg-[#9A6B08]"
         >
           Confirm Registration
         </button>

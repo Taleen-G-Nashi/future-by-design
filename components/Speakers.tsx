@@ -2,7 +2,7 @@ import SpeakerCard from "./SpeakerCard";
 
 const speakers = [
   {
-    name: "Dr. Hidab Zebian",
+    name: "Hidab Zebian",
     image: "/images/hidab.webp",
     title: "Professional Lawyer & Doctor in Public Law",
     description:
@@ -46,11 +46,11 @@ export default function Speakers() {
     >
       <div className="mx-auto max-w-7xl">
         <div className="mb-8 text-center md:mb-14">
-          <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#9B7653]">
+          <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#B8860B]">
             Meet Our Speakers
           </p>
 
-          <h2 className="font-serif text-5xl text-[#3D2B1F] md:text-6xl">
+          <h2 className="font-serif text-5xl text-[#0B376D] md:text-6xl">
             Guest Speakers
           </h2>
         </div>

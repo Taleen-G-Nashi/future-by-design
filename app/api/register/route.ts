@@ -30,7 +30,17 @@ export async function POST(request: Request) {
     const normalizedDepartment =
       typeof department === "string" ? department.trim() : "";
     const normalizedYear = typeof year === "string" ? year.trim() : "";
-    const normalizedRole = role === "Instructor" ? "Instructor" : "Student";
+    const roleOptions = [
+      "Student",
+      "Alumni",
+      "BAU Faculty & Staff",
+      "Guest",
+      "Other",
+    ];
+    const normalizedRole =
+      typeof role === "string" && roleOptions.includes(role.trim())
+        ? role.trim()
+        : "Student";
     const phoneDigits = normalizedPhone.replace(/\D/g, "");
 
     if (!normalizedFullName) {

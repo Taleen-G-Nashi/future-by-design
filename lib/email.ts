@@ -34,7 +34,7 @@ export async function sendConfirmationEmail({
           Thank you for registering for Future By Design.
           Please confirm your registration by opening the link below.
         </p>
-        <a href="${escapeHtml(confirmUrl)}" style="display:inline-block;padding:12px 20px;background:#3D2B1F;color:#fff;text-decoration:none;border-radius:24px;">
+        <a href="${escapeHtml(confirmUrl)}" style="display:inline-block;padding:12px 20px;background:#B8860B;color:#FFF9F0;text-decoration:none;border-radius:24px;">
           Open Confirmation Page
         </a>
         <p style="margin-top:16px;color:#666;font-size:13px;">

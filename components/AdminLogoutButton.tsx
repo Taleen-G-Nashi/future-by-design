@@ -13,7 +13,7 @@ export default function AdminLogoutButton() {
     <button
       type="button"
       onClick={handleLogout}
-      className="rounded-full border border-[#3D2B1F] px-5 py-3 text-sm font-semibold uppercase tracking-wide text-[#3D2B1F]"
+      className="rounded-full border border-[#0B376D] px-5 py-3 text-sm font-semibold uppercase tracking-wide text-[#0B376D] transition hover:bg-[#0B376D] hover:text-[#FFF9F0]"
     >
       Logout
     </button>

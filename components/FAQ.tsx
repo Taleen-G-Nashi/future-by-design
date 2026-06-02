@@ -36,11 +36,11 @@ export default function FAQ() {
     <section id="faq" className="border-t border-[#D8C7B5] px-6 py-12 md:py-24">
       <div className="mx-auto max-w-5xl">
         <div className="mb-14 text-center">
-          <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#9B7653]">
+          <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#B8860B]">
             FAQ
           </p>
 
-          <h2 className="font-serif text-5xl text-[#3D2B1F] md:text-6xl">
+          <h2 className="font-serif text-5xl text-[#0B376D] md:text-6xl">
             Before You Register
           </h2>
         </div>
@@ -51,22 +51,22 @@ export default function FAQ() {
               key={faq.question}
               name="faq"
               open={index === 0}
-              className="group rounded-[24px] border border-[#D8C7B5] bg-[#F7F1EA]/70 px-6 shadow-[0_10px_35px_rgba(61,43,31,0.04)]"
+              className="group rounded-[24px] border border-[#D8C7B5] bg-[#FBF8F2]/80 px-6 shadow-[0_10px_35px_rgba(11,55,109,0.06)]"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-left md:gap-6 md:py-6 [&::-webkit-details-marker]:hidden">
-                <span className="font-serif text-xl text-[#3D2B1F] md:text-2xl">
+                <span className="font-serif text-xl text-[#0B376D] md:text-2xl">
                   {faq.question}
                 </span>
 
-                <span className="text-2xl text-[#9B7653] group-open:hidden">
+                <span className="text-2xl text-[#B8860B] group-open:hidden">
                   +
                 </span>
-                <span className="hidden text-2xl text-[#9B7653] group-open:inline">
+                <span className="hidden text-2xl text-[#B8860B] group-open:inline">
                   -
                 </span>
               </summary>
 
-              <p className="pb-4 text-sm leading-6 text-[#5C4A3D] md:pb-6 md:text-base md:leading-7">
+              <p className="pb-4 text-sm leading-6 text-[#2F4057] md:pb-6 md:text-base md:leading-7">
                 {faq.answer}
               </p>
             </details>

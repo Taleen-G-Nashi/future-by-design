@@ -32,9 +32,9 @@ export default function AdminLogin() {
   }
 
   return (
-    <main className="min-h-screen bg-[#EAE0D5] px-6 py-32 text-[#3D2B1F]">
-      <div className="mx-auto max-w-md rounded-[28px] border border-[#D8C7B5] bg-[#F7F1EA] p-8 shadow-[0_20px_60px_rgba(61,43,31,0.08)]">
-        <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#9B7653]">
+    <main className="min-h-screen bg-[#F8F5EF] px-6 py-32 text-[#0B376D]">
+      <div className="mx-auto max-w-md rounded-[28px] border border-[#D8C7B5] bg-[#FBF8F2] p-8 shadow-[0_20px_60px_rgba(11,55,109,0.1)]">
+        <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#B8860B]">
           Admin Access
         </p>
 
@@ -46,13 +46,13 @@ export default function AdminLogin() {
             placeholder="Admin password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+            className="w-full rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
           />
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8] shadow-md disabled:opacity-70"
+            className="w-full rounded-full border border-[#B8860B] bg-[#B8860B] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] shadow-md transition hover:bg-[#9A6B08] disabled:opacity-70"
           >
             {loading ? "Opening..." : "Open Dashboard"}
           </button>

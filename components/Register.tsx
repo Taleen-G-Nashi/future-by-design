@@ -6,9 +6,21 @@ const departments = [
   "Architecture",
   "Business",
   "Engineering",
-  "Law",
+  "Law & Political Science",
+  "Human Sciences",
   "Health Sciences",
-  "Arts and Sciences",
+  "Pharmacy",
+  "Medicine",
+  "Dentistry",
+  "Science",
+  "Other",
+];
+
+const categories = [
+  "Student",
+  "Alumni",
+  "BAU Faculty & Staff",
+  "Guest",
   "Other",
 ];
 
@@ -21,7 +33,58 @@ const studentYears = [
   "Graduate",
 ];
 
-const instructorCategories = ["Instructor", "Staff", "Guest", "Other"];
+const currentYear = new Date().getFullYear();
+const graduationYears = Array.from(
+  { length: currentYear - 1960 + 1 },
+  (_, index) => String(currentYear - index)
+);
+
+const academicTitleOptions = [
+  "Professor",
+  "Associate Professor",
+  "Assistant Professor",
+  "Lecturer",
+  "Instructor",
+  "Teaching Assistant",
+  "PhD Candidate",
+  "Administrative Staff",
+  "Other",
+];
+
+const yearOptionsByRole: Record<string, string[]> = {
+  Student: studentYears,
+  Alumni: graduationYears,
+  "BAU Faculty & Staff": academicTitleOptions,
+  Guest: ["Guest"],
+  Other: ["Other"],
+};
+
+const yearFieldByRole: Record<
+  string,
+  {
+    label: string;
+    placeholder: string;
+    error: string;
+  }
+> = {
+  Student: {
+    label: "Year",
+    placeholder: "Select year",
+    error: "Please select your year.",
+  },
+  Alumni: {
+    label: "Graduation year",
+    placeholder: "Select graduation year",
+    error: "Please select your graduation year.",
+  },
+  "BAU Faculty & Staff": {
+    label: "Academic title / position",
+    placeholder: "Select academic title / position",
+    error: "Please select your academic title or position.",
+  },
+};
+
+const rolesWithAcademicFields = ["Student", "Alumni", "BAU Faculty & Staff"];
 
 async function fetchWithTimeout(
   url: string,
@@ -79,7 +142,9 @@ export default function Register() {
   const [canResendConfirmation, setCanResendConfirmation] = useState(false);
   const [resendEmail, setResendEmail] = useState("");
 
-  const yearOptions = role === "Student" ? studentYears : instructorCategories;
+  const showAcademicFields = rolesWithAcademicFields.includes(role);
+  const yearOptions = yearOptionsByRole[role] || ["Other"];
+  const yearField = yearFieldByRole[role];
 
   function showMessage(
     message: string,
@@ -91,9 +156,11 @@ export default function Register() {
 
   function handleRoleChange(nextRole: string) {
     setRole(nextRole);
+    setDepartment("");
     setYear("");
     setErrors((prev) => ({
       ...prev,
+      department: "",
       year: "",
     }));
   }
@@ -108,6 +175,8 @@ export default function Register() {
 
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedPhone = phone.trim();
+    const submittedDepartment = showAcademicFields ? department : "N/A";
+    const submittedYear = showAcademicFields ? year : role;
 
     const newErrors = {
       fullName: "",
@@ -133,15 +202,12 @@ export default function Register() {
       newErrors.phone = "Please enter a valid phone number.";
     }
 
-    if (!department) {
-      newErrors.department = "Please select your department.";
+    if (showAcademicFields && !department) {
+      newErrors.department = "Please select your faculty.";
     }
 
-    if (!year) {
-      newErrors.year =
-        role === "Student"
-          ? "Please select your year."
-          : "Please select your category.";
+    if (showAcademicFields && !year) {
+      newErrors.year = yearField?.error || "Please select a value.";
     }
 
     setErrors(newErrors);
@@ -168,8 +234,8 @@ export default function Register() {
           fullName,
           email: normalizedEmail,
           phone: normalizedPhone,
-          department,
-          year,
+          department: submittedDepartment,
+          year: submittedYear,
           role,
         }),
       });
@@ -279,120 +345,93 @@ export default function Register() {
   return (
     <section
       id="register"
-      className="border-t border-[#D8C7B5] bg-[#EAE0D5] px-4 py-12 md:px-6 md:py-28"
+      className="border-t border-[#D8C7B5] bg-[#F8F5EF] px-4 py-12 md:px-6 md:py-28"
     >
-      <div className="mx-auto grid max-w-6xl grid-cols-1 overflow-hidden rounded-[28px] border border-[#D8C7B5] bg-[#F7F1EA] shadow-[0_20px_60px_rgba(61,43,31,0.08)] lg:grid-cols-2">
-        <div className="hidden px-8 py-12 md:px-12 md:py-16 lg:block">
-          <p className="mb-20 text-xs text-[#B79B7B]">BAU campus</p>
+      <div className="mx-auto grid max-w-6xl grid-cols-1 overflow-hidden rounded-[28px] border border-[#D8C7B5] bg-[#FBF8F2] shadow-[0_20px_60px_rgba(11,55,109,0.06)] lg:grid-cols-2">
+        <div className="hidden bg-[#F1E8DC] px-8 py-12 md:px-12 md:py-16 lg:block">
+          <p className="mb-20 text-xs text-[#B8860B]">BAU campus</p>
 
-          <h2 className="font-serif text-5xl leading-tight text-[#3D2B1F]">
+          <h2 className="font-serif text-5xl leading-tight text-[#0B376D]">
             Join us. Be part of what’s next.
           </h2>
 
-          <div className="mt-12 space-y-8 text-[#3D2B1F]">
+          <div className="mt-12 space-y-8 text-[#0B376D]">
             <div>
               <p className="font-semibold">June 24, 2026</p>
-              <p className="text-sm text-[#5C4A3D]">10:00 AM</p>
+              <p className="text-sm text-[#2F4057]">10:00 AM</p>
             </div>
 
             <div>
               <p className="font-semibold">Beirut Arab University</p>
-              <p className="text-sm text-[#5C4A3D]">
-                Beirut Campus · Ali Rached Hall
+              <p className="text-sm text-[#2F4057]">
+                Beirut Campus · Jamal Abdul Nasser Hall
               </p>
             </div>
 
             <div>
-              <p className="font-semibold">All BAU students</p>
-              <p className="text-sm text-[#5C4A3D]">
-                Open to every department and year
+              <p className="font-semibold">BAU community</p>
+              <p className="text-sm text-[#2F4057]">
+                Open to students, alumni, guests, and BAU faculty & staff
               </p>
             </div>
           </div>
         </div>
 
-        <div className="bg-[#FBF8F3] px-5 py-8 md:px-12 md:py-16">
-          <div className="-mx-5 -mt-8 mb-6 bg-[#F7F1EA] px-5 py-7 md:-mx-12 md:px-12 md:py-10 lg:mx-0 lg:mb-0 lg:mt-0 lg:bg-transparent lg:px-0 lg:py-0">
-            <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#9B7653]">
+        <div className="bg-[#FBF8F2] px-5 py-8 md:border-l md:border-[#D8C7B5] md:px-12 md:py-16">
+          <div className="-mx-5 -mt-8 mb-6 bg-[#FBF8F2] px-5 py-7 md:-mx-12 md:px-12 md:py-10 lg:mx-0 lg:mb-0 lg:mt-0 lg:bg-transparent lg:px-0 lg:py-0">
+            <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#B8860B]">
               Register Your Spot
             </p>
 
-            <h3 className="font-serif text-4xl text-[#3D2B1F]">
+            <h3 className="font-serif text-4xl text-[#0B376D]">
               Save your seat
             </h3>
           </div>
 
-          <p className="mt-4 max-w-md text-sm leading-6 text-[#5C4A3D]">
+          <p className="mt-4 max-w-md text-sm leading-6 text-[#2F4057]">
             Complete the short form and we will keep your place for the event.
           </p>
 
-<form onSubmit={handleSubmit} className="mt-6 space-y-4 md:mt-8 md:space-y-5">
-            <div>
-              <label className="mb-2 block text-sm font-medium">
-                Registering as
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleRoleChange("Student")}
-                  className={`rounded-full border px-4 py-3 text-sm font-medium transition ${
-                    role === "Student"
-                      ? "border-[#3D2B1F] bg-[#3D2B1F] text-[#F5EFE8]"
-                      : "border-[#D8C7B5] bg-[#F7F1EA] text-[#3D2B1F] hover:border-[#3D2B1F]"
-                  }`}
-                >
-                  Student
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleRoleChange("Instructor")}
-                  className={`rounded-full border px-4 py-3 text-sm font-medium transition ${
-                    role === "Instructor"
-                      ? "border-[#3D2B1F] bg-[#3D2B1F] text-[#F5EFE8]"
-                      : "border-[#D8C7B5] bg-[#F7F1EA] text-[#3D2B1F] hover:border-[#3D2B1F]"
-                  }`}
-                >
-                  Instructor
-                </button>
+          <form
+            onSubmit={handleSubmit}
+            className="mt-6 space-y-4 md:mt-8 md:space-y-5"
+          >
+            <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+              <div>
+                <label className="mb-2 block text-sm font-medium">
+                  Full name
+                </label>
+                <input
+                  type="text"
+                  placeholder="Your full name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-3 outline-none focus:border-[#B8860B] md:py-4"
+                />
+                {errors.fullName && (
+                  <p className="mt-2 text-sm text-red-700">{errors.fullName}</p>
+                )}
               </div>
-            </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium">
-                Full name
-              </label>
-              <input
-                type="text"
-                placeholder="Your full name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
-              />
-              {errors.fullName && (
-                <p className="mt-2 text-sm text-red-700">{errors.fullName}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium">
-                Email address
-              </label>
-              <input
-                type="email"
-                placeholder="name@gmail.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setCanResendConfirmation(false);
-                  setResendEmail("");
-                }}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
-              />
-              {errors.email && (
-                <p className="mt-2 text-sm text-red-700">{errors.email}</p>
-              )}
+              <div>
+                <label className="mb-2 block text-sm font-medium">
+                  Email address
+                </label>
+                <input
+                  type="email"
+                  placeholder="name@gmail.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setCanResendConfirmation(false);
+                    setResendEmail("");
+                  }}
+                  className="w-full rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-3 outline-none focus:border-[#B8860B] md:py-4"
+                />
+                {errors.email && (
+                  <p className="mt-2 text-sm text-red-700">{errors.email}</p>
+                )}
+              </div>
             </div>
 
             <div>
@@ -405,7 +444,7 @@ export default function Register() {
                 placeholder="+961 03 123 456"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-3 outline-none focus:border-[#B8860B] md:py-4"
               />
               {errors.phone && (
                 <p className="mt-2 text-sm text-red-700">{errors.phone}</p>
@@ -414,57 +453,78 @@ export default function Register() {
 
             <div>
               <label className="mb-2 block text-sm font-medium">
-                Department
+                Category
               </label>
               <select
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
+                value={role}
+                onChange={(e) => handleRoleChange(e.target.value)}
+                className="w-full rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-3 outline-none focus:border-[#B8860B] md:py-4"
               >
-                <option value="" disabled hidden>Select department</option>
-                {departments.map((departmentOption) => (
-                  <option key={departmentOption} value={departmentOption}>
-                    {departmentOption}
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
                   </option>
                 ))}
               </select>
-              {errors.department && (
-                <p className="mt-2 text-sm text-red-700">
-                  {errors.department}
-                </p>
-              )}
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium">
-                {role === "Student" ? "Year" : "Category"}
-              </label>
-              <select
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                className="w-full rounded-xl border border-[#D8C7B5] bg-[#F7F1EA] px-4 py-3 md:py-4 outline-none focus:border-[#9B7653]"
-              >
-                <option value="" disabled hidden>
-                  {role === "Student" ? "Select year" : "Select category"}
-                </option>
-                {yearOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
+            {showAcademicFields && (
+              <div>
+                <label className="mb-2 block text-sm font-medium">
+                  Faculty
+                </label>
+                <select
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-3 outline-none focus:border-[#B8860B] md:py-4"
+                >
+                  <option value="" disabled hidden>Select faculty</option>
+                  {departments.map((departmentOption) => (
+                    <option key={departmentOption} value={departmentOption}>
+                      {departmentOption}
+                    </option>
+                  ))}
+                </select>
+                {errors.department && (
+                  <p className="mt-2 text-sm text-red-700">
+                    {errors.department}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {showAcademicFields && (
+              <div>
+                <label className="mb-2 block text-sm font-medium">
+                  {yearField?.label}
+                </label>
+                <select
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-3 outline-none focus:border-[#B8860B] md:py-4"
+                >
+                  <option value="" disabled hidden>
+                    {yearField?.placeholder}
                   </option>
-                ))}
-              </select>
-              {errors.year && (
-                <p className="mt-2 text-sm text-red-700">{errors.year}</p>
-              )}
-            </div>
+                  {yearOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                {errors.year && (
+                  <p className="mt-2 text-sm text-red-700">{errors.year}</p>
+                )}
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-3.5 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8] shadow-md transition duration-300 hover:scale-105 hover:bg-[#5C4A3D] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:scale-100 md:py-4"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-[#B8860B] bg-[#B8860B] px-6 py-3.5 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] shadow-md transition duration-300 hover:scale-105 hover:bg-[#9A6B08] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:scale-100 md:py-4"
             >
               {isSubmitting && (
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#F5EFE8]/40 border-t-[#F5EFE8]" />
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#FFF9F0]/40 border-t-[#FFF9F0]" />
               )}
               <span>{isSubmitting ? "Registering..." : "Register Now"}</span>
             </button>
@@ -478,7 +538,7 @@ export default function Register() {
                     ? "border-[#E6C56A] bg-[#FFF4D8] text-[#8A5A00]"
                     : messageType === "error"
                     ? "border-[#E0A09A] bg-[#F8E2E0] text-[#8A2F25]"
-                    : "border-[#B79B7B] bg-[#F7F1EA] text-[#3D2B1F]"
+                    : "border-[#B8860B] bg-[#FBF8F2] text-[#0B376D]"
                 }`}
               >
                 <p>{successMessage}</p>
@@ -488,7 +548,7 @@ export default function Register() {
                     type="button"
                     onClick={handleResendConfirmation}
                     disabled={isResending || isSubmitting}
-                    className="mt-3 inline-flex items-center justify-center gap-2 rounded-full border border-current px-5 py-2 text-xs font-semibold uppercase tracking-wide transition hover:bg-[#3D2B1F] hover:text-[#F5EFE8] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-3 inline-flex items-center justify-center gap-2 rounded-full border border-current px-5 py-2 text-xs font-semibold uppercase tracking-wide transition hover:bg-[#0B376D] hover:text-[#FFF9F0] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isResending && (
                       <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -503,7 +563,7 @@ export default function Register() {
               </div>
             )}
 
-            <p className="text-center text-xs text-[#7A6758]">
+            <p className="text-center text-xs text-[#5E6470]">
               Spots are limited. Register early.
             </p>
           </form>

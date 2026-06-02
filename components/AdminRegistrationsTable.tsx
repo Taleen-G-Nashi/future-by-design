@@ -61,8 +61,8 @@ export default function AdminRegistrationsTable({
       { header: "Name", key: "full_name", width: 25 },
       { header: "Email", key: "email", width: 35 },
       { header: "Phone", key: "phone", width: 20 },
-      { header: "Department", key: "department", width: 25 },
-      { header: "Year", key: "year", width: 18 },
+      { header: "Faculty", key: "department", width: 25 },
+      { header: "Year / Category", key: "year", width: 24 },
       { header: "Role", key: "role", width: 16 },
       { header: "Status", key: "status", width: 16 },
       { header: "Ticket Sent", key: "ticket_sent", width: 16 },
@@ -93,11 +93,11 @@ export default function AdminRegistrationsTable({
       cell.fill = {
         type: "pattern",
         pattern: "solid",
-        fgColor: { argb: "3D2B1F" },
+        fgColor: { argb: "0B376D" },
       };
 
       cell.font = {
-        color: { argb: "F5EFE8" },
+        color: { argb: "FFF9F0" },
         bold: true,
       };
 
@@ -124,12 +124,12 @@ export default function AdminRegistrationsTable({
           type: "pattern",
           pattern: "solid",
           fgColor: {
-            argb: rowNumber % 2 === 0 ? "FBF8F3" : "EAE0D5",
+            argb: rowNumber % 2 === 0 ? "FBF8F2" : "F8F5EF",
           },
         };
 
         cell.font = {
-          color: { argb: "3D2B1F" },
+          color: { argb: "0B376D" },
         };
 
         cell.alignment = {
@@ -211,14 +211,14 @@ export default function AdminRegistrationsTable({
   }
 
   return (
-    <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-6">
+    <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#FBF8F2] p-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.35em] text-[#9B7653]">
+          <p className="text-xs uppercase tracking-[0.35em] text-[#B8860B]">
             Registrations
           </p>
 
-          <h2 className="mt-2 font-serif text-4xl text-[#3D2B1F]">
+          <h2 className="mt-2 font-serif text-4xl text-[#0B376D]">
             Attendee List
           </h2>
         </div>
@@ -226,7 +226,7 @@ export default function AdminRegistrationsTable({
         <button
           type="button"
           onClick={exportExcel}
-          className="rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8]"
+          className="rounded-full border border-[#B8860B] bg-[#B8860B] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] transition hover:bg-[#9A6B08]"
         >
           Export Excel
         </button>
@@ -235,16 +235,16 @@ export default function AdminRegistrationsTable({
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         <input
           type="text"
-          placeholder="Search name, email, phone, department..."
+          placeholder="Search name, email, phone, faculty..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
         />
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
         >
           <option value="all">All statuses</option>
           <option value="confirmed">Confirmed</option>
@@ -254,24 +254,26 @@ export default function AdminRegistrationsTable({
         <select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
         >
           <option value="all">All roles</option>
           <option value="Student">Student</option>
-          <option value="Instructor">Instructor</option>
+          <option value="Alumni">Alumni</option>
+          <option value="BAU Faculty & Staff">BAU Faculty & Staff</option>
           <option value="Guest">Guest</option>
+          <option value="Other">Other</option>
         </select>
       </div>
 
       <div className="mt-8 overflow-x-auto">
         <table className="w-full min-w-[1500px] border-separate border-spacing-y-3 text-left text-sm">
           <thead>
-            <tr className="text-xs uppercase tracking-wide text-[#9B7653]">
+            <tr className="text-xs uppercase tracking-wide text-[#B8860B]">
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Phone</th>
-              <th className="px-4 py-3">Department</th>
-              <th className="px-4 py-3">Year</th>
+              <th className="px-4 py-3">Faculty</th>
+              <th className="px-4 py-3">Year / Category</th>
               <th className="px-4 py-3">Role</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Ticket</th>
@@ -281,7 +283,7 @@ export default function AdminRegistrationsTable({
 
           <tbody>
             {filteredRegistrations.map((person) => (
-              <tr key={person.id} className="bg-[#FBF8F3]">
+              <tr key={person.id} className="bg-[#FBF8F2]">
                 <td className="rounded-l-2xl px-4 py-5 font-medium">
                   {person.full_name}
                 </td>
@@ -328,7 +330,7 @@ export default function AdminRegistrationsTable({
                       <button
                         type="button"
                         onClick={() => confirmManually(person.id)}
-                        className="rounded-full bg-[#3D2B1F] px-4 py-2 text-xs font-semibold text-[#F5EFE8]"
+                        className="rounded-full bg-[#B8860B] px-4 py-2 text-xs font-semibold text-[#FFF9F0] transition hover:bg-[#9A6B08]"
                       >
                         Confirm
                       </button>
@@ -339,7 +341,7 @@ export default function AdminRegistrationsTable({
                         type="button"
                         onClick={() => sendTicket(person.id)}
                         disabled={sendingTicketId === person.id}
-                        className="rounded-full border border-[#3D2B1F] px-4 py-2 text-xs font-semibold text-[#3D2B1F] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="rounded-full border border-[#0B376D] px-4 py-2 text-xs font-semibold text-[#0B376D] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {sendingTicketId === person.id
                           ? "Sending..."
@@ -360,7 +362,7 @@ export default function AdminRegistrationsTable({
         </table>
 
         {filteredRegistrations.length === 0 && (
-          <p className="py-10 text-center text-[#5C4A3D]">
+          <p className="py-10 text-center text-[#2F4057]">
             No registrations found.
           </p>
         )}

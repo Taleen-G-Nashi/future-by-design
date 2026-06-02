@@ -6,9 +6,21 @@ const departments = [
   "Architecture",
   "Business",
   "Engineering",
-  "Law",
+  "Law & Political Science",
+  "Human Sciences",
   "Health Sciences",
-  "Arts and Sciences",
+  "Pharmacy",
+  "Medicine",
+  "Dentistry",
+  "Science",
+  "Other",
+];
+
+const categories = [
+  "Student",
+  "Alumni",
+  "BAU Faculty & Staff",
+  "Guest",
   "Other",
 ];
 
@@ -21,7 +33,52 @@ const studentYears = [
   "Graduate",
 ];
 
-const nonStudentCategories = ["Instructor", "Staff", "Guest", "Other"];
+const currentYear = new Date().getFullYear();
+const graduationYears = Array.from(
+  { length: currentYear - 1960 + 1 },
+  (_, index) => String(currentYear - index)
+);
+
+const academicTitleOptions = [
+  "Professor",
+  "Associate Professor",
+  "Assistant Professor",
+  "Lecturer",
+  "Instructor",
+  "Teaching Assistant",
+  "PhD Candidate",
+  "Administrative Staff",
+  "Other",
+];
+
+const yearOptionsByRole: Record<string, string[]> = {
+  Student: studentYears,
+  Alumni: graduationYears,
+  "BAU Faculty & Staff": academicTitleOptions,
+};
+
+const yearFieldByRole: Record<
+  string,
+  {
+    label: string;
+    placeholder: string;
+  }
+> = {
+  Student: {
+    label: "Year",
+    placeholder: "Select year",
+  },
+  Alumni: {
+    label: "Graduation year",
+    placeholder: "Select graduation year",
+  },
+  "BAU Faculty & Staff": {
+    label: "Academic title / position",
+    placeholder: "Select academic title / position",
+  },
+};
+
+const rolesWithAcademicFields = ["Student", "Alumni", "BAU Faculty & Staff"];
 
 export default function AdminAddAttendee() {
   const [fullName, setFullName] = useState("");
@@ -34,10 +91,13 @@ export default function AdminAddAttendee() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const yearOptions = role === "Student" ? studentYears : nonStudentCategories;
+  const showAcademicFields = rolesWithAcademicFields.includes(role);
+  const yearOptions = yearOptionsByRole[role] || [];
+  const yearField = yearFieldByRole[role];
 
   function handleRoleChange(nextRole: string) {
     setRole(nextRole);
+    setDepartment("");
     setYear("");
   }
 
@@ -46,6 +106,9 @@ export default function AdminAddAttendee() {
 
     setLoading(true);
     setMessage("");
+
+    const submittedDepartment = showAcademicFields ? department : "N/A";
+    const submittedYear = showAcademicFields ? year : role;
 
     const response = await fetch("/api/admin-add", {
       method: "POST",
@@ -56,8 +119,8 @@ export default function AdminAddAttendee() {
         fullName,
         email,
         phone,
-        department,
-        year,
+        department: submittedDepartment,
+        year: submittedYear,
         role,
       }),
     });
@@ -83,12 +146,12 @@ export default function AdminAddAttendee() {
   }
 
   return (
-    <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#F7F1EA] p-6">
-      <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#9B7653]">
+    <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#FBF8F2] p-6">
+      <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#B8860B]">
         Manual Entry
       </p>
 
-      <h2 className="font-serif text-4xl text-[#3D2B1F]">Add Attendee</h2>
+      <h2 className="font-serif text-4xl text-[#0B376D]">Add Attendee</h2>
 
       <form onSubmit={handleAdd} className="mt-8 grid gap-5 md:grid-cols-2">
         <input
@@ -97,7 +160,7 @@ export default function AdminAddAttendee() {
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           required
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
         />
 
         <input
@@ -106,7 +169,7 @@ export default function AdminAddAttendee() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
         />
 
         <input
@@ -116,63 +179,69 @@ export default function AdminAddAttendee() {
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           required
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
         />
-
-        <select
-          value={department}
-          onChange={(e) => setDepartment(e.target.value)}
-          required
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-        >
-          <option value="" disabled hidden>Select department</option>
-          {departments.map((departmentOption) => (
-            <option key={departmentOption} value={departmentOption}>
-              {departmentOption}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={year}
-          onChange={(e) => setYear(e.target.value)}
-          required
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
-        >
-          <option value="" disabled hidden>
-            {role === "Student" ? "Select year" : "Select category"}
-          </option>
-          {yearOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
 
         <select
           value={role}
           onChange={(e) => handleRoleChange(e.target.value)}
-          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-4 outline-none focus:border-[#9B7653]"
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
         >
-          <option value="Student">Student</option>
-          <option value="Instructor">Instructor</option>
-          <option value="Guest">Guest</option>
+          {categories.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
         </select>
+
+        {showAcademicFields && (
+          <select
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+            required
+            className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
+          >
+            <option value="" disabled hidden>Select faculty</option>
+            {departments.map((departmentOption) => (
+              <option key={departmentOption} value={departmentOption}>
+                {departmentOption}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {showAcademicFields && (
+          <select
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            required
+            className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
+          >
+            <option value="" disabled hidden>
+              {yearField?.placeholder}
+            </option>
+            {yearOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        )}
 
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center justify-center gap-3 rounded-full border border-[#3D2B1F] bg-[#3D2B1F] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-[#F5EFE8] shadow-md disabled:cursor-not-allowed disabled:opacity-70"
+          className="inline-flex items-center justify-center gap-3 rounded-full border border-[#B8860B] bg-[#B8860B] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] shadow-md transition hover:bg-[#9A6B08] disabled:cursor-not-allowed disabled:opacity-70"
         >
           {loading && (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#F5EFE8]/40 border-t-[#F5EFE8]" />
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#FFF9F0]/40 border-t-[#FFF9F0]" />
           )}
           <span>{loading ? "Adding..." : "Add Attendee"}</span>
         </button>
       </form>
 
       {message && (
-        <p className="mt-5 rounded-xl border border-[#D8C7B5] bg-[#FBF8F3] px-4 py-3 text-sm">
+        <p className="mt-5 rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-3 text-sm text-[#2F4057]">
           {message}
         </p>
       )}

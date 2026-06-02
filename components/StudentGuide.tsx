@@ -23,11 +23,11 @@ export default function StudentGuide() {
         
         {/* Heading */}
         <div className="mb-16 text-center">
-          <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#9B7653]">
+          <p className="mb-4 text-sm uppercase tracking-[0.3em] text-[#B8860B]">
             Student Guide
           </p>
 
-          <h2 className="font-serif text-5xl md:text-6xl text-[#3D2B1F]">
+          <h2 className="font-serif text-5xl text-[#0B376D] md:text-6xl">
             How To Make The Most Of It
           </h2>
         </div>
@@ -37,15 +37,15 @@ export default function StudentGuide() {
           {guideItems.map((item) => (
             <div
               key={item.title}
-              className="rounded-[28px] border border-[#D8C7B5] bg-[#F7F1EA]/70 px-6 py-6 shadow-[0_10px_35px_rgba(61,43,31,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(61,43,31,0.08)] md:px-8 md:py-10"
+              className="rounded-[28px] border border-[#D8C7B5] bg-[#FBF8F2]/80 px-6 py-6 shadow-[0_10px_35px_rgba(11,55,109,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_45px_rgba(11,55,109,0.1)] md:px-8 md:py-10"
             >
-              <h3 className="font-serif text-3xl text-[#3D2B1F] md:text-4xl">
+              <h3 className="font-serif text-3xl text-[#0B376D] md:text-4xl">
                 {item.title}
               </h3>
 
-              <div className="my-4 h-px w-14 bg-[#B79B7B] md:my-6 md:w-16" />
+              <div className="my-4 h-px w-14 bg-[#B8860B] md:my-6 md:w-16" />
 
-              <p className="text-sm leading-6 text-[#5C4A3D] md:text-base md:leading-8">
+              <p className="text-sm leading-6 text-[#2F4057] md:text-base md:leading-8">
                  “{item.text}”
               </p>
             </div>
