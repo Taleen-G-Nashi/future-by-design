@@ -1,10 +1,6 @@
 import { randomUUID } from "crypto";
-import { after } from "next/server";
 import { NextResponse } from "next/server";
-import {
-  buildConfirmUrl,
-  enqueueConfirmationEmailJob,
-} from "../../../lib/emailJobs";
+import { buildConfirmUrl } from "../../../lib/emailJobs";
 import { sendConfirmationEmail } from "../../../lib/email";
 import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
@@ -104,25 +100,19 @@ export async function POST(request: Request) {
       email: normalizedEmail,
     });
 
-    const queued = await enqueueConfirmationEmailJob({
-      registrationId: registration.id,
+    const { error: emailError } = await sendConfirmationEmail({
       email: normalizedEmail,
       fullName: registration.full_name,
-      confirmationToken,
+      confirmUrl,
     });
 
-    if (!queued) {
-      after(async () => {
-        const { error: emailError } = await sendConfirmationEmail({
-          email: normalizedEmail,
-          fullName: registration.full_name,
-          confirmUrl,
-        });
+    if (emailError) {
+      console.error("Resend confirmation email error:", emailError);
 
-        if (emailError) {
-          console.error("Resend confirmation email error:", emailError);
-        }
-      });
+      return NextResponse.json(
+        { error: "Could not resend confirmation email. Please try again." },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({

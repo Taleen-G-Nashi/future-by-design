@@ -1,10 +1,6 @@
 import { randomUUID } from "crypto";
-import { after } from "next/server";
 import { NextResponse } from "next/server";
-import {
-  buildConfirmUrl,
-  enqueueConfirmationEmailJob,
-} from "../../../lib/emailJobs";
+import { buildConfirmUrl } from "../../../lib/emailJobs";
 import { sendConfirmationEmail } from "../../../lib/email";
 import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
@@ -90,7 +86,7 @@ export async function POST(request: Request) {
       Date.now() + 24 * 60 * 60 * 1000
     ).toISOString();
 
-    const { data: insertedRegistration, error: insertError } = await supabaseAdmin
+    const { error: insertError } = await supabaseAdmin
       .from("registrations")
       .insert([
         {
@@ -105,9 +101,7 @@ export async function POST(request: Request) {
           confirmation_expires_at: confirmationExpiresAt,
           ticket_sent: false,
         },
-      ])
-      .select("id")
-      .single();
+      ]);
 
     if (insertError) {
       if (insertError.code === "23505") {
@@ -172,25 +166,24 @@ export async function POST(request: Request) {
       email: normalizedEmail,
     });
 
-    const queued = await enqueueConfirmationEmailJob({
-      registrationId: insertedRegistration.id,
+    const { error: emailError } = await sendConfirmationEmail({
       email: normalizedEmail,
       fullName: normalizedFullName,
-      confirmationToken,
+      confirmUrl,
     });
 
-    if (!queued) {
-      after(async () => {
-        const { error: emailError } = await sendConfirmationEmail({
-          email: normalizedEmail,
-          fullName: normalizedFullName,
-          confirmUrl,
-        });
+    if (emailError) {
+      console.error("Registration confirmation email error:", emailError);
 
-        if (emailError) {
-          console.error("Registration confirmation email error:", emailError);
-        }
-      });
+      return NextResponse.json(
+        {
+          status: "email_failed",
+          message:
+            "Your registration was saved, but the confirmation email could not be sent. Please try resending the confirmation email below.",
+          canResend: true,
+        },
+        { status: 202 }
+      );
     }
 
     return NextResponse.json({
