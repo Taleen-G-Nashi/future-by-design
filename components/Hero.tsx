@@ -14,7 +14,7 @@ export default function Hero() {
           fill
           priority
           sizes="(min-width: 768px) 55vw, 100vw"
-          className="object-cover object-center"
+          className="object-cover object-[center_18%] md:object-[center_20%]"
         />
       </div>
 

@@ -36,7 +36,7 @@ export default function Contact() {
             href={`mailto:${contactEmail}`}
             className="mt-8 inline-block rounded-full border border-[#B8860B] bg-[#B8860B] px-8 py-4 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] transition hover:bg-[#9A6B08]"
           >
-            {contactEmail}
+            Contact Support
           </a>
         </div>
       </section>
