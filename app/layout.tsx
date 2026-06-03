@@ -12,9 +12,39 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const previewImage = "/images/frontend.jpg";
+const description = "A women's leadership, resilience, and impact forum.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://futurebydesignforum.com"),
   title: "Future By Design",
-  description: "A women’s leadership, resilience, and impact forum.",
+  description,
+  openGraph: {
+    title: "Future By Design",
+    description,
+    url: "https://futurebydesignforum.com",
+    siteName: "Future By Design",
+    type: "website",
+    images: [
+      {
+        url: previewImage,
+        width: 1200,
+        height: 630,
+        alt: "Future By Design event preview",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Future By Design",
+    description,
+    images: [previewImage],
+  },
+  icons: {
+    icon: previewImage,
+    shortcut: previewImage,
+    apple: previewImage,
+  },
 };
 
 export default function RootLayout({
