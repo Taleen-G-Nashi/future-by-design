@@ -4,7 +4,7 @@ const speakers = [
   {
     name: "Hidab Zebian",
     image: "/images/hidab.webp",
-    title: "Professional Lawyer & Doctor in Public Law",
+    title: "Women in lebanese law & justice",
     description:
       "A respected legal voice with deep experience in public law, rights, and justice, bringing a strong perspective on women's advocacy and institutional change.",
   },
@@ -18,21 +18,22 @@ const speakers = [
   {
     name: "Hanadi Nahas",
     image: "/images/hanadi.webp",
-    title: "Founder, Healthcare Strategist & Public Policy Expert",
+    title:
+      "Healthcare expert in market access and health policy, women leadership advocate",
     description:
-      "A healthcare strategist and policy expert with over 20 years of experience in market access, patient support, and healthcare development across Lebanon and the region.",
+      "A healthcare strategy leader with over 20 years of experience in market access, health policy, patient access systems, and strategic healthcare development, with a strong voice for women's growth, leadership, and lifelong learning.",
   },
   {
-    name: "Sarah Rita Kattan",
+    name: "Arch. Sarah Rita Kattan",
     image: "/images/sarah.webp",
-    title: "Architect, AUB Lecturer & Community Design Leader",
+    title: "Architect, Lecturer & Change by Design Co-Founder",
     description:
-      "An architect, educator, and community design leader focused on creating inclusive spaces that empower people, strengthen communities, and encourage civic engagement.",
+      "An architect, educator, and social impact leader bridging architecture, community-centered design, and civic engagement, with work focused on designing innovative spaces that empower people and communities.",
   },
   {
-    name: "Reine Metlej",
+    name: "Eng. Reine Metlej",
     image: "/images/reine.webp",
-    title: "Forbes 30 Under 30 Honoree & Sustainability Consultant",
+    title: "Business Coach & Sustainability Consultant\nForbes 30 Under 30 Honoree",
     description:
       "A business and sustainability consultant supporting startups, MSMEs, and impact-driven organizations across innovation, ESG, and sustainable development.",
   },

@@ -29,7 +29,7 @@ export default function SpeakerCard({
           {name}
         </h3>
 
-        <p className="mt-2 flex items-start justify-center text-xs font-medium leading-5 text-[#5E6470] sm:min-h-[60px] md:min-h-[66px]">
+        <p className="mt-2 flex items-start justify-center whitespace-pre-line text-xs font-medium leading-5 text-[#5E6470] sm:min-h-[60px] md:min-h-[66px]">
           {title}
         </p>
 
