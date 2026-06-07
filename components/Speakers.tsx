@@ -4,9 +4,9 @@ const speakers = [
   {
     name: "Hidab Zebian",
     image: "/images/hidab.webp",
-    title: "Women in lebanese law & justice",
+    title: "Women in Lebanese Law & Justice",
     description:
-      "A respected legal voice with deep experience in public law, rights, and justice, bringing a strong perspective on women's advocacy and institutional change.",
+      "A distinguished legal voice with 28 years of experience in public and private law, personal status matters, rights, and legal institutions, committed to women's rights, empowerment, self-advocacy, and the role of law in advancing justice.",
   },
   {
     name: "Rola Tabesh",
@@ -19,12 +19,12 @@ const speakers = [
     name: "Hanadi Nahas",
     image: "/images/hanadi.webp",
     title:
-      "Healthcare expert in market access and health policy, women leadership advocate",
+      "Healthcare Market Access & Policy Expert, Women’s Leadership Advocate",
     description:
       "A healthcare strategy leader with over 20 years of experience in market access, health policy, patient access systems, and strategic healthcare development, with a strong voice for women's growth, leadership, and lifelong learning.",
   },
   {
-    name: "Arch. Sarah Rita Kattan",
+    name: "Sarah Rita Kattan",
     image: "/images/sarah.webp",
     title: "Architect, Lecturer & Change by Design Co-Founder",
     description:
