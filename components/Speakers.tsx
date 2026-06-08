@@ -31,7 +31,7 @@ const speakers = [
       "An architect, educator, and social impact leader bridging architecture, community-centered design, and civic engagement, with work focused on designing innovative spaces that empower people and communities.",
   },
   {
-    name: "Eng. Reine Metlej",
+    name: "Reine Metlej",
     image: "/images/reine.jpg",
     title: "Business Coach & Sustainability Consultant\nForbes 30 Under 30 Honoree",
     description:
