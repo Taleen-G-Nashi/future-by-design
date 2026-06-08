@@ -6,7 +6,7 @@ const speakers = [
     image: "/images/hidab.webp",
     title: "Women in Lebanese Law & Justice",
     description:
-      "A distinguished legal voice with 28 years of experience in public and private law, personal status matters, rights, and legal institutions, committed to women's rights, empowerment, self-advocacy, and the role of law in advancing justice.",
+      "A distinguished legal voice with 28 years of experience in public and private law, personal status matters, legal institutions, and advocacy for women's rights, empowerment, and the role of law in advancing justice.",
   },
   {
     name: "Rola Tabesh",
@@ -32,7 +32,7 @@ const speakers = [
   },
   {
     name: "Eng. Reine Metlej",
-    image: "/images/reine.webp",
+    image: "/images/reine.jpg",
     title: "Business Coach & Sustainability Consultant\nForbes 30 Under 30 Honoree",
     description:
       "A business and sustainability consultant supporting startups, MSMEs, and impact-driven organizations across innovation, ESG, and sustainable development.",

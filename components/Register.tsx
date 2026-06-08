@@ -251,7 +251,7 @@ export default function Register() {
             "Could not complete registration. Please refresh the page and try again.",
           result.status === "confirmed"
             ? "info"
-            : response.status === 409
+            : response.status === 409 || response.status === 202
             ? "warning"
             : "error"
         );

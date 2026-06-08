@@ -1,7 +1,6 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
-import { buildConfirmUrl } from "../../../lib/emailJobs";
-import { sendConfirmationEmail } from "../../../lib/email";
+import { enqueueConfirmationEmailJob } from "../../../lib/emailJobs";
 import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
@@ -86,7 +85,7 @@ export async function POST(request: Request) {
       Date.now() + 24 * 60 * 60 * 1000
     ).toISOString();
 
-    const { error: insertError } = await supabaseAdmin
+    const { data: registration, error: insertError } = await supabaseAdmin
       .from("registrations")
       .insert([
         {
@@ -101,10 +100,16 @@ export async function POST(request: Request) {
           confirmation_expires_at: confirmationExpiresAt,
           ticket_sent: false,
         },
-      ]);
+      ])
+      .select("id")
+      .single();
 
     if (insertError) {
       if (insertError.code === "23505") {
+        console.log("Duplicate registration email detected:", {
+          email: normalizedEmail,
+        });
+
         const { data: registration, error: fetchError } = await supabaseAdmin
           .from("registrations")
           .select("email, status, confirmation_expires_at")
@@ -158,38 +163,44 @@ export async function POST(request: Request) {
       );
     }
 
-    const siteUrl =
-      process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
-    const confirmUrl = buildConfirmUrl({
-      siteUrl,
-      token: confirmationToken,
+    console.log("Registration created:", {
+      registrationId: registration.id,
       email: normalizedEmail,
     });
 
-    const { error: emailError } = await sendConfirmationEmail({
+    const emailJobQueued = await enqueueConfirmationEmailJob({
+      registrationId: registration.id,
       email: normalizedEmail,
       fullName: normalizedFullName,
-      confirmUrl,
+      confirmationToken,
     });
 
-    if (emailError) {
-      console.error("Registration confirmation email error:", emailError);
+    if (!emailJobQueued) {
+      console.error("Email job failed to enqueue after registration:", {
+        registrationId: registration.id,
+        email: normalizedEmail,
+      });
 
       return NextResponse.json(
         {
-          status: "email_failed",
+          status: "email_queue_failed",
           message:
-            "Your registration was saved, but the confirmation email could not be sent. Please try resending the confirmation email below.",
+            "Your registration was saved, but the confirmation email could not be queued. Please try resending the confirmation email below.",
           canResend: true,
         },
         { status: 202 }
       );
     }
 
+    console.log("Email job enqueued:", {
+      registrationId: registration.id,
+      email: normalizedEmail,
+    });
+
     return NextResponse.json({
       status: "registered",
       message:
-        "Registration saved. Please check your email to confirm your registration. The email may take a few minutes to arrive.",
+        "Your registration was saved. Please check your email to confirm your registration. Emails may take a few minutes to arrive.",
     });
   } catch (error) {
     console.error("Registration route error:", error);

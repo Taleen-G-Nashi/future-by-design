@@ -18,6 +18,34 @@ type EmailJobRow = {
   attempts: number;
 };
 
+function getErrorField(error: unknown, field: string) {
+  if (typeof error !== "object" || error === null || !(field in error)) {
+    return undefined;
+  }
+
+  return (error as Record<string, unknown>)[field];
+}
+
+function getEmailErrorMessage(error: unknown) {
+  const message = getErrorField(error, "message");
+
+  if (typeof message === "string" && message) {
+    return message;
+  }
+
+  return "Email could not be sent.";
+}
+
+function getEmailErrorStatus(error: unknown) {
+  const statusCode = getErrorField(error, "statusCode");
+  const status = getErrorField(error, "status");
+
+  if (typeof statusCode === "number") return statusCode;
+  if (typeof status === "number") return status;
+
+  return null;
+}
+
 export function buildConfirmUrl({
   siteUrl,
   token,
@@ -51,12 +79,17 @@ export async function enqueueConfirmationEmailJob({
     return false;
   }
 
+  console.log("Email job enqueued:", {
+    registrationId,
+    email,
+  });
+
   return true;
 }
 
 export async function processPendingConfirmationEmailJobs({
   siteUrl,
-  limit = 10,
+  limit = 4,
 }: {
   siteUrl: string;
   limit?: number;
@@ -77,20 +110,31 @@ export async function processPendingConfirmationEmailJobs({
 
   let sent = 0;
   let failed = 0;
+  let skipped = 0;
 
   for (const job of (jobs || []) as EmailJobRow[]) {
-    const { error: claimError } = await supabaseAdmin
+    const { data: claimedJob, error: claimError } = await supabaseAdmin
       .from("email_jobs")
       .update({
         status: "processing",
         attempts: job.attempts + 1,
       })
       .eq("id", job.id)
-      .eq("status", "pending");
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
 
     if (claimError) {
       console.error("Email job claim error:", claimError);
       failed += 1;
+      continue;
+    }
+
+    if (!claimedJob) {
+      console.log("Email job skipped because it was already claimed:", {
+        jobId: job.id,
+      });
+      skipped += 1;
       continue;
     }
 
@@ -121,14 +165,39 @@ export async function processPendingConfirmationEmailJobs({
 
     if (emailError) {
       const nextStatus = job.attempts + 1 >= 5 ? "failed" : "pending";
+      const status = getEmailErrorStatus(emailError);
+      const message = getEmailErrorMessage(emailError);
+
+      if (status === 429) {
+        console.error("Resend 429 rate limit:", {
+          jobId: job.id,
+          email: job.email,
+          attempts: job.attempts + 1,
+        });
+      } else {
+        console.error("Resend error:", {
+          jobId: job.id,
+          email: job.email,
+          status,
+          message,
+        });
+      }
 
       await supabaseAdmin
         .from("email_jobs")
         .update({
           status: nextStatus,
-          last_error: emailError.message || "Email could not be sent.",
+          last_error: message,
         })
         .eq("id", job.id);
+
+      if (nextStatus === "pending") {
+        console.log("Email job retry scheduled:", {
+          jobId: job.id,
+          email: job.email,
+          attempts: job.attempts + 1,
+        });
+      }
 
       failed += 1;
       continue;
@@ -143,6 +212,11 @@ export async function processPendingConfirmationEmailJobs({
       })
       .eq("id", job.id);
 
+    console.log("Email job processed:", {
+      jobId: job.id,
+      email: job.email,
+    });
+
     sent += 1;
   }
 
@@ -150,5 +224,6 @@ export async function processPendingConfirmationEmailJobs({
     processed: jobs?.length || 0,
     sent,
     failed,
+    skipped,
   };
 }

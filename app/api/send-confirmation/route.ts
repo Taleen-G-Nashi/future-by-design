@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sendConfirmationEmail } from "../../../lib/email";
+import { enqueueConfirmationEmailJob } from "../../../lib/emailJobs";
 import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
@@ -34,12 +34,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const siteUrl =
-      process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
-
     const { data: registration, error: fetchError } = await supabaseAdmin
       .from("registrations")
-      .select("email, full_name, confirmation_token, status")
+      .select("id, email, full_name, confirmation_token, status")
       .eq("email", normalizedEmail)
       .eq("confirmation_token", confirmationToken)
       .maybeSingle();
@@ -60,28 +57,33 @@ export async function POST(request: Request) {
       );
     }
 
-    const confirmUrl = `${siteUrl}/confirm?token=${encodeURIComponent(
-      confirmationToken
-    )}&email=${encodeURIComponent(normalizedEmail)}`;
-
-    const { error: emailError } = await sendConfirmationEmail({
+    const emailJobQueued = await enqueueConfirmationEmailJob({
+      registrationId: registration.id,
       email: normalizedEmail,
       fullName: registration.full_name,
-      confirmUrl,
+      confirmationToken,
     });
 
-    if (emailError) {
-      console.error("Send confirmation email error:", emailError);
+    if (!emailJobQueued) {
+      console.error("Send confirmation email job failed to enqueue:", {
+        registrationId: registration.id,
+        email: normalizedEmail,
+      });
 
       return NextResponse.json(
-        { error: "Confirmation email could not be sent." },
+        { error: "Confirmation email could not be queued." },
         { status: 500 }
       );
     }
 
+    console.log("Send confirmation email job enqueued:", {
+      registrationId: registration.id,
+      email: normalizedEmail,
+    });
+
     return NextResponse.json({
-      status: "sent",
-      message: "Confirmation email sent successfully.",
+      status: "queued",
+      message: "Confirmation email queued successfully.",
     });
   } catch (error) {
     console.error("Send confirmation route error:", error);

@@ -1,7 +1,6 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
-import { buildConfirmUrl } from "../../../lib/emailJobs";
-import { sendConfirmationEmail } from "../../../lib/email";
+import { enqueueConfirmationEmailJob } from "../../../lib/emailJobs";
 import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
@@ -91,35 +90,35 @@ export async function POST(request: Request) {
       }
     }
 
-    const siteUrl =
-      process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
-
-    const confirmUrl = buildConfirmUrl({
-      siteUrl,
-      token: confirmationToken,
-      email: normalizedEmail,
-    });
-
-    const { error: emailError } = await sendConfirmationEmail({
+    const emailJobQueued = await enqueueConfirmationEmailJob({
+      registrationId: registration.id,
       email: normalizedEmail,
       fullName: registration.full_name,
-      confirmUrl,
+      confirmationToken,
     });
 
-    if (emailError) {
-      console.error("Resend confirmation email error:", emailError);
+    if (!emailJobQueued) {
+      console.error("Resend confirmation email job failed to enqueue:", {
+        registrationId: registration.id,
+        email: normalizedEmail,
+      });
 
       return NextResponse.json(
-        { error: "Could not resend confirmation email. Please try again." },
+        { error: "Could not queue the confirmation email. Please try again." },
         { status: 500 }
       );
     }
 
+    console.log("Resend confirmation email job enqueued:", {
+      registrationId: registration.id,
+      email: normalizedEmail,
+    });
+
     return NextResponse.json({
       status: "resent",
       message: needsNewToken
-        ? "Your previous confirmation link expired. We are sending you a new confirmation email."
-        : "We are sending you another confirmation email.",
+        ? "Your previous confirmation link expired. We queued a new confirmation email."
+        : "We queued another confirmation email.",
     });
   } catch (error) {
     console.error("Resend confirmation route error:", error);

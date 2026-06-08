@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { processPendingConfirmationEmailJobs } from "../../../lib/emailJobs";
 
+export const dynamic = "force-dynamic";
+
 function isAuthorized(request: Request) {
-  const secret = process.env.EMAIL_JOBS_SECRET;
+  const secret = process.env.CRON_SECRET || process.env.EMAIL_JOBS_SECRET;
 
   if (!secret) {
     return process.env.NODE_ENV !== "production";
@@ -22,7 +24,7 @@ export async function GET(request: Request) {
 
   const result = await processPendingConfirmationEmailJobs({
     siteUrl,
-    limit: 10,
+    limit: 4,
   });
 
   return NextResponse.json({
