@@ -1,6 +1,11 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
-import { enqueueConfirmationEmailJob } from "../../../lib/emailJobs";
+import {
+  buildConfirmUrl,
+  getEmailErrorMessage,
+  getEmailErrorStatus,
+  sendConfirmationEmail,
+} from "../../../lib/email";
 import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
@@ -88,37 +93,68 @@ export async function POST(request: Request) {
           { status: 500 }
         );
       }
-    }
 
-    const emailJobQueued = await enqueueConfirmationEmailJob({
-      registrationId: registration.id,
-      email: normalizedEmail,
-      fullName: registration.full_name,
-      confirmationToken,
-    });
-
-    if (!emailJobQueued) {
-      console.error("Resend confirmation email job failed to enqueue:", {
+      console.log("Confirmation token created:", {
         registrationId: registration.id,
         email: normalizedEmail,
+        expiresAt: newConfirmationExpiresAt,
       });
+    }
+
+    const siteUrl =
+      process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    const confirmUrl = buildConfirmUrl({
+      siteUrl,
+      token: confirmationToken,
+      email: normalizedEmail,
+    });
+
+    console.log("Confirmation email resend attempted:", {
+      registrationId: registration.id,
+      email: normalizedEmail,
+    });
+
+    const { data: emailData, error: emailError } = await sendConfirmationEmail({
+      email: normalizedEmail,
+      fullName: registration.full_name,
+      confirmUrl,
+    });
+
+    if (emailError) {
+      const status = getEmailErrorStatus(emailError);
+      const message = getEmailErrorMessage(emailError);
+
+      if (status === 429) {
+        console.error("Resend 429 rate limit on confirmation resend:", {
+          registrationId: registration.id,
+          email: normalizedEmail,
+        });
+      } else {
+        console.error("Resend error on confirmation resend:", {
+          registrationId: registration.id,
+          email: normalizedEmail,
+          status,
+          message,
+        });
+      }
 
       return NextResponse.json(
-        { error: "Could not queue the confirmation email. Please try again." },
+        { error: message || "Could not send the confirmation email." },
         { status: 500 }
       );
     }
 
-    console.log("Resend confirmation email job enqueued:", {
+    console.log("Resend success on confirmation resend:", {
       registrationId: registration.id,
       email: normalizedEmail,
+      emailId: emailData?.id,
     });
 
     return NextResponse.json({
       status: "resent",
       message: needsNewToken
-        ? "Your previous confirmation link expired. We queued a new confirmation email."
-        : "We queued another confirmation email.",
+        ? "Your previous confirmation link expired. We sent a new confirmation email."
+        : "We sent another confirmation email.",
     });
   } catch (error) {
     console.error("Resend confirmation route error:", error);

@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { enqueueConfirmationEmailJob } from "../../../lib/emailJobs";
+import {
+  buildConfirmUrl,
+  getEmailErrorMessage,
+  getEmailErrorStatus,
+  sendConfirmationEmail,
+} from "../../../lib/email";
 import { rateLimit } from "../../../lib/rateLimit";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
@@ -57,33 +62,58 @@ export async function POST(request: Request) {
       );
     }
 
-    const emailJobQueued = await enqueueConfirmationEmailJob({
-      registrationId: registration.id,
+    const siteUrl =
+      process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    const confirmUrl = buildConfirmUrl({
+      siteUrl,
+      token: confirmationToken,
       email: normalizedEmail,
-      fullName: registration.full_name,
-      confirmationToken,
     });
 
-    if (!emailJobQueued) {
-      console.error("Send confirmation email job failed to enqueue:", {
-        registrationId: registration.id,
-        email: normalizedEmail,
-      });
+    console.log("Confirmation email send attempted:", {
+      registrationId: registration.id,
+      email: normalizedEmail,
+    });
+
+    const { data: emailData, error: emailError } = await sendConfirmationEmail({
+      email: normalizedEmail,
+      fullName: registration.full_name,
+      confirmUrl,
+    });
+
+    if (emailError) {
+      const status = getEmailErrorStatus(emailError);
+      const message = getEmailErrorMessage(emailError);
+
+      if (status === 429) {
+        console.error("Resend 429 rate limit on send-confirmation:", {
+          registrationId: registration.id,
+          email: normalizedEmail,
+        });
+      } else {
+        console.error("Resend error on send-confirmation:", {
+          registrationId: registration.id,
+          email: normalizedEmail,
+          status,
+          message,
+        });
+      }
 
       return NextResponse.json(
-        { error: "Confirmation email could not be queued." },
+        { error: message || "Confirmation email could not be sent." },
         { status: 500 }
       );
     }
 
-    console.log("Send confirmation email job enqueued:", {
+    console.log("Resend success on send-confirmation:", {
       registrationId: registration.id,
       email: normalizedEmail,
+      emailId: emailData?.id,
     });
 
     return NextResponse.json({
-      status: "queued",
-      message: "Confirmation email queued successfully.",
+      status: "sent",
+      message: "Confirmation email sent successfully.",
     });
   } catch (error) {
     console.error("Send confirmation route error:", error);

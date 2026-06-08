@@ -1,4 +1,9 @@
-import { sendConfirmationEmail } from "./email";
+import {
+  buildConfirmUrl,
+  getEmailErrorMessage,
+  getEmailErrorStatus,
+  sendConfirmationEmail,
+} from "./email";
 import { supabaseAdmin } from "./supabaseAdmin";
 
 type ConfirmationEmailJob = {
@@ -17,48 +22,6 @@ type EmailJobRow = {
   confirmation_token: string | null;
   attempts: number;
 };
-
-function getErrorField(error: unknown, field: string) {
-  if (typeof error !== "object" || error === null || !(field in error)) {
-    return undefined;
-  }
-
-  return (error as Record<string, unknown>)[field];
-}
-
-function getEmailErrorMessage(error: unknown) {
-  const message = getErrorField(error, "message");
-
-  if (typeof message === "string" && message) {
-    return message;
-  }
-
-  return "Email could not be sent.";
-}
-
-function getEmailErrorStatus(error: unknown) {
-  const statusCode = getErrorField(error, "statusCode");
-  const status = getErrorField(error, "status");
-
-  if (typeof statusCode === "number") return statusCode;
-  if (typeof status === "number") return status;
-
-  return null;
-}
-
-export function buildConfirmUrl({
-  siteUrl,
-  token,
-  email,
-}: {
-  siteUrl: string;
-  token: string;
-  email: string;
-}) {
-  return `${siteUrl}/confirm?token=${encodeURIComponent(
-    token
-  )}&email=${encodeURIComponent(email)}`;
-}
 
 export async function enqueueConfirmationEmailJob({
   registrationId,

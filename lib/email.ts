@@ -2,6 +2,34 @@ import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+function getErrorField(error: unknown, field: string) {
+  if (typeof error !== "object" || error === null || !(field in error)) {
+    return undefined;
+  }
+
+  return (error as Record<string, unknown>)[field];
+}
+
+export function getEmailErrorMessage(error: unknown) {
+  const message = getErrorField(error, "message");
+
+  if (typeof message === "string" && message) {
+    return message;
+  }
+
+  return "Email could not be sent.";
+}
+
+export function getEmailErrorStatus(error: unknown) {
+  const statusCode = getErrorField(error, "statusCode");
+  const status = getErrorField(error, "status");
+
+  if (typeof statusCode === "number") return statusCode;
+  if (typeof status === "number") return status;
+
+  return null;
+}
+
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
@@ -9,6 +37,20 @@ function escapeHtml(value: string) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+export function buildConfirmUrl({
+  siteUrl,
+  token,
+  email,
+}: {
+  siteUrl: string;
+  token: string;
+  email: string;
+}) {
+  return `${siteUrl}/confirm?token=${encodeURIComponent(
+    token
+  )}&email=${encodeURIComponent(email)}`;
 }
 
 export async function sendConfirmationEmail({
