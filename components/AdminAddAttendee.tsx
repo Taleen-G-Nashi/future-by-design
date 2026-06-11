@@ -11,8 +11,8 @@ const departments = [
   "Health Sciences",
   "Pharmacy",
   "Medicine",
-  "Dentistry",
   "Science",
+  "Dentistry",
   "Other",
 ];
 
