@@ -3,21 +3,21 @@ import SpeakerCard from "./SpeakerCard";
 const speakers = [
   {
     name: "Hidab Zebian",
-    image: "/images/hidab.webp",
+    image: "/images/hidab.jpg",
     title: "Women in Lebanese Law & Justice",
     description:
       "A distinguished legal voice with 28 years of experience in public and private law, personal status matters, legal institutions, and advocacy for women's rights, empowerment, and the role of law in advancing justice.",
   },
   {
     name: "Rola Tabesh",
-    image: "/images/rola.webp",
+    image: "/images/rola.png",
     title: "Lawyer, Former MP & Founder of Tabsh Law Firm",
     description:
       "A lawyer and public leadership figure with experience across law, governance, and parliamentary work, advocating for women's participation in public life.",
   },
   {
     name: "Hanadi Nahas",
-    image: "/images/hanadi.webp",
+    image: "/images/hanadi.jpg",
     title:
       "Healthcare Market Access & Policy Expert, Women’s Leadership Advocate",
     description:
@@ -25,7 +25,7 @@ const speakers = [
   },
   {
     name: "Sarah Rita Kattan",
-    image: "/images/sarah.webp",
+    image: "/images/sarah.jpg",
     title: "Architect, Lecturer & Change by Design Co-Founder",
     description:
       "An architect, educator, and social impact leader bridging architecture, community-centered design, and civic engagement, with work focused on designing innovative spaces that empower people and communities.",

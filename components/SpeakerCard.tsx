@@ -19,9 +19,9 @@ export default function SpeakerCard({
         src={image}
         alt={name}
         width={160}
-        height={160}
+        height={180}
         sizes="(min-width: 1024px) 160px, (min-width: 640px) 144px, 112px"
-        className="h-28 w-28 rounded-full border-4 border-[#F1E8DC] object-cover sm:h-36 sm:w-36 md:h-40 md:w-40"
+        className="h-32 w-28 shrink-0 rounded-full border-4 border-[#F1E8DC] object-cover sm:h-40 sm:w-36 md:h-44 md:w-40"
       />
 
       <div className="flex flex-1 flex-col items-center">
