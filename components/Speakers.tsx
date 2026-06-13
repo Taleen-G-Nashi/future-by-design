@@ -32,7 +32,7 @@ const speakers = [
   },
   {
     name: "Reine Metlej",
-    image: "/images/reine.jpg",
+    image: "/images/reine.png",
     title: "Business Coach & Sustainability Consultant\nForbes 30 Under 30 Honoree",
     description:
       "A business and sustainability consultant supporting startups, MSMEs, and impact-driven organizations across innovation, ESG, and sustainable development.",
