@@ -2,21 +2,21 @@ import SpeakerCard from "./SpeakerCard";
 
 const speakers = [
   {
-    name: "Hidab Zebian",
+    name: "Dr. & Lawyer Hidab Zebian",
     image: "/images/hidab.jpg",
-    title: "Women in Lebanese Law & Justice",
+    title: "Doctor in law, lawyer and former founder of Zee Lawfirm",
     description:
       "A distinguished legal voice with 28 years of experience in public and private law, personal status matters, legal institutions, and advocacy for women's rights, empowerment, and the role of law in advancing justice.",
   },
   {
-    name: "Rola Tabesh",
+    name: "Lawyer Rola Tabesh",
     image: "/images/rola.png",
     title: "Lawyer, Former MP & Founder of Tabsh Law Firm",
     description:
       "A lawyer and public leadership figure with experience across law, governance, and parliamentary work, advocating for women's participation in public life.",
   },
   {
-    name: "Hanadi Nahas",
+    name: "Dr. Hanadi Nahas",
     image: "/images/hanadi.jpg",
     title:
       "Healthcare Market Access & Policy Expert, Women’s Leadership Advocate",
@@ -24,14 +24,14 @@ const speakers = [
       "A healthcare strategy leader with over 20 years of experience in market access, health policy, patient access systems, and strategic healthcare development, with a strong voice for women's growth, leadership, and lifelong learning.",
   },
   {
-    name: "Sarah Rita Kattan",
+    name: "Arch. Sarah Rita Kattan",
     image: "/images/sarah.jpg",
     title: "Architect, Lecturer & Change by Design Co-Founder",
     description:
       "An architect, educator, and social impact leader bridging architecture, community-centered design, and civic engagement, with work focused on designing innovative spaces that empower people and communities.",
   },
   {
-    name: "Reine Metlej",
+    name: "Eng. Reine Metlej",
     image: "/images/reine.png",
     title: "Business Coach & Sustainability Consultant\nForbes 30 Under 30 Honoree",
     description:
