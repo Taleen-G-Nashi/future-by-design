@@ -259,7 +259,8 @@ export default function Register() {
       }
 
       showMessage(
-        result.message || "Please check your email to confirm your registration.",
+        result.message ||
+          "Please check your email to confirm your registration. If you do not see it, please check your junk or spam folder.",
         "success"
       );
       resetResendState();
@@ -325,7 +326,8 @@ export default function Register() {
       }
 
       showMessage(
-        result.message || "We sent you another confirmation email.",
+        result.message ||
+          "We sent you another confirmation email. If you do not see it, please check your junk or spam folder.",
         result.status === "confirmed" ? "info" : "success"
       );
 

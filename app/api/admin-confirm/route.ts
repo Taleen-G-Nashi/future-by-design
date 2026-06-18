@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { isAdminAuthorized } from "../../../lib/adminAuth";
-import { supabaseAdmin } from "../../../lib/supabaseAdmin";
+import { isAdminAuthorized } from "../../../lib/auth/adminAuth";
+import { supabaseAdmin } from "../../../lib/db/supabaseAdmin";
 
 export async function POST(request: Request) {
   const isAuthorized = await isAdminAuthorized();

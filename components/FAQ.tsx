@@ -12,7 +12,7 @@ const faqs = [
   {
     question: "Will I receive a confirmation after registering?",
     answer:
-      "Yes. After submitting the registration form, you will receive a confirmation email. Event tickets will be sent closer to the event date. Please make sure to use a valid email address.",
+      "Yes. After submitting the registration form, you will receive a confirmation email. If you do not see it, please check your junk or spam folder. Event tickets will be sent closer to the event date. If you do not see your ticket when it is sent, please check your junk or spam folder. Please make sure to use a valid email address.",
   },
   {
     question: "What happens if I register but can no longer attend?",

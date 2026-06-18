@@ -12,17 +12,32 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = "https://futurebydesignforum.com";
 const previewImage = "/images/frontend.jpg";
-const description = "A women's leadership, resilience, and impact forum.";
+const siteIcon = "/images/site-icon.png";
+const title = "Future By Design | Her Vision, Our Future";
+const description =
+  "Future By Design is a women's leadership forum at Beirut Arab University celebrating vision, resilience, impact, and the women shaping a better tomorrow.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://futurebydesignforum.com"),
-  title: "Future By Design",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: title,
+    template: "%s | Future By Design",
+  },
   description,
+  applicationName: "Future By Design",
+  keywords: [
+    "Future By Design",
+    "women's leadership forum",
+    "Beirut Arab University",
+    "Her Vision Our Future",
+    "women in leadership",
+  ],
   openGraph: {
-    title: "Future By Design",
+    title,
     description,
-    url: "https://futurebydesignforum.com",
+    url: siteUrl,
     siteName: "Future By Design",
     type: "website",
     images: [
@@ -36,14 +51,16 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Future By Design",
+    title,
     description,
     images: [previewImage],
   },
   icons: {
-    icon: previewImage,
-    shortcut: previewImage,
-    apple: previewImage,
+    icon: [
+      { url: siteIcon, type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: siteIcon,
+    apple: siteIcon,
   },
 };
 

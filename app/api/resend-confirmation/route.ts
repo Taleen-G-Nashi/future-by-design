@@ -5,9 +5,9 @@ import {
   getEmailErrorMessage,
   getEmailErrorStatus,
   sendConfirmationEmail,
-} from "../../../lib/email";
-import { rateLimit } from "../../../lib/rateLimit";
-import { supabaseAdmin } from "../../../lib/supabaseAdmin";
+} from "../../../lib/email/email";
+import { supabaseAdmin } from "../../../lib/db/supabaseAdmin";
+import { rateLimit } from "../../../lib/security/rateLimit";
 
 export async function POST(request: Request) {
   try {
@@ -153,8 +153,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       status: "resent",
       message: needsNewToken
-        ? "Your previous confirmation link expired. We sent a new confirmation email."
-        : "We sent another confirmation email.",
+        ? "Your previous confirmation link expired. We sent a new confirmation email. If you do not see it, please check your junk or spam folder."
+        : "We sent another confirmation email. If you do not see it, please check your junk or spam folder.",
     });
   } catch (error) {
     console.error("Resend confirmation route error:", error);

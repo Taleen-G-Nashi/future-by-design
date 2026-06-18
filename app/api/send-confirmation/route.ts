@@ -4,9 +4,9 @@ import {
   getEmailErrorMessage,
   getEmailErrorStatus,
   sendConfirmationEmail,
-} from "../../../lib/email";
-import { rateLimit } from "../../../lib/rateLimit";
-import { supabaseAdmin } from "../../../lib/supabaseAdmin";
+} from "../../../lib/email/email";
+import { supabaseAdmin } from "../../../lib/db/supabaseAdmin";
+import { rateLimit } from "../../../lib/security/rateLimit";
 
 export async function POST(request: Request) {
   try {
@@ -113,7 +113,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       status: "sent",
-      message: "Confirmation email sent successfully.",
+      message:
+        "Confirmation email sent successfully. If you do not see it, please check your junk or spam folder.",
     });
   } catch (error) {
     console.error("Send confirmation route error:", error);

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { supabaseAdmin } from "../../lib/supabaseAdmin";
+import { supabaseAdmin } from "../../lib/db/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -122,7 +122,7 @@ export default async function ConfirmPage({
         title={confirmed === "1" ? "Registration Confirmed" : "Already Confirmed"}
         message={
           confirmed === "1"
-            ? `Thank you, ${existingRegistration.full_name}. Your registration has been confirmed successfully. Official tickets will be sent later by email.`
+            ? `Thank you, ${existingRegistration.full_name}. Your registration has been confirmed successfully. Official tickets will be sent later by email. If you do not see your ticket when it is sent, please check your junk or spam folder.`
             : "Your registration is already confirmed. No further action is needed."
         }
       >
@@ -235,7 +235,7 @@ export default async function ConfirmPage({
         title={confirmed === "1" ? "Registration Confirmed" : "Already Confirmed"}
         message={
           confirmed === "1"
-            ? `Thank you, ${registration.full_name}. Your registration has been confirmed successfully. Official tickets will be sent later by email.`
+            ? `Thank you, ${registration.full_name}. Your registration has been confirmed successfully. Official tickets will be sent later by email. If you do not see your ticket when it is sent, please check your junk or spam folder.`
             : "Your registration is already confirmed. No further action is needed."
         }
       >
@@ -247,7 +247,7 @@ export default async function ConfirmPage({
   return (
     <ConfirmationShell
       title="Confirm Your Registration"
-      message={`Hello ${registration.full_name}. Please click the button below to confirm your registration.`}
+      message={`Hello ${registration.full_name}. Please click the button below to confirm your registration. If you do not see the confirmation email again later, please check your junk or spam folder.`}
     >
       <form action="/api/confirm-registration" method="POST" className="mt-8">
         <input type="hidden" name="token" value={token} />

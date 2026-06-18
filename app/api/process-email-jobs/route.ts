@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { processPendingConfirmationEmailJobs } from "../../../lib/emailJobs";
+import { processPendingConfirmationEmailJobs } from "../../../lib/email/emailJobs";
 
 export const dynamic = "force-dynamic";
 

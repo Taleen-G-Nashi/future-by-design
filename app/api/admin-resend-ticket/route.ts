@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { isAdminAuthorized } from "../../../lib/adminAuth";
-import { sendTicketEmail } from "../../../lib/email";
-import { supabaseAdmin } from "../../../lib/supabaseAdmin";
+import { isAdminAuthorized } from "../../../lib/auth/adminAuth";
+import { supabaseAdmin } from "../../../lib/db/supabaseAdmin";
+import { sendTicketEmail } from "../../../lib/email/email";
 
 export async function POST(request: Request) {
   const isAuthorized = await isAdminAuthorized();
@@ -63,5 +63,9 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({
+    success: true,
+    message:
+      "Ticket email sent successfully. If the attendee does not see it, they should check their junk or spam folder.",
+  });
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabaseAdmin } from "../../../lib/supabaseAdmin";
+import { supabaseAdmin } from "../../../lib/db/supabaseAdmin";
 
 export async function POST(request: Request) {
   try {
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       status: "pending",
       message:
-        "You already registered. Please check your email to confirm your registration. If you cannot find the email, you can resend it below.",
+        "You already registered. Please check your email to confirm your registration. If you do not see it, please check your junk or spam folder. If you still cannot find the email, you can resend it below.",
       canResend: true,
     });
   } catch (error) {

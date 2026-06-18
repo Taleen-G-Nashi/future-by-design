@@ -83,7 +83,10 @@ export async function sendConfirmationEmail({
           On the confirmation page, you will need to click the confirmation button to complete your registration.
         </p>
         <p style="margin-top:16px;color:#666;font-size:13px;">
-          Official tickets will be sent later by email.
+          If you do not see this email in your inbox, please check your junk or spam folder.
+        </p>
+        <p style="margin-top:16px;color:#666;font-size:13px;">
+          Official tickets will be sent later by email. If you do not see your ticket when it is sent, please check your junk or spam folder.
         </p>
       </div>
     `,
@@ -119,7 +122,7 @@ export async function sendTicketEmail({
           <p><strong>Status:</strong> Confirmed</p>
           <p><strong>Location:</strong> Omar Houri Hall, BAU Debbieh</p>
         </div>
-        <p style="margin-top:20px;">Please keep this email with you on the day of the event.</p>
+        <p style="margin-top:20px;">Please keep this email with you on the day of the event. If this ticket was hard to find, please check your junk or spam folder for future event emails.</p>
       </div>
     `,
   });

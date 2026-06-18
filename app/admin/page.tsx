@@ -1,9 +1,9 @@
-import { supabaseAdmin } from "../../lib/supabaseAdmin";
+import { supabaseAdmin } from "../../lib/db/supabaseAdmin";
 import AdminAddAttendee from "../../components/AdminAddAttendee";
 import AdminRegistrationsTable from "../../components/AdminRegistrationsTable";
 import AdminLogin from "../../components/AdminLogin";
 import AdminLogoutButton from "../../components/AdminLogoutButton";
-import { isAdminAuthorized } from "../../lib/adminAuth";
+import { isAdminAuthorized } from "../../lib/auth/adminAuth";
 
 export const dynamic = "force-dynamic";
 

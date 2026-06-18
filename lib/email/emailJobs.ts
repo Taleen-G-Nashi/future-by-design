@@ -4,7 +4,7 @@ import {
   getEmailErrorStatus,
   sendConfirmationEmail,
 } from "./email";
-import { supabaseAdmin } from "./supabaseAdmin";
+import { supabaseAdmin } from "../db/supabaseAdmin";
 
 type ConfirmationEmailJob = {
   registrationId: string;

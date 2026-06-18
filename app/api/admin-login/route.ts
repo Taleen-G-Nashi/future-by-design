@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminCookieName, createAdminSessionValue } from "../../../lib/adminAuth";
+import { adminCookieName, createAdminSessionValue } from "../../../lib/auth/adminAuth";
 
 export async function POST(request: Request) {
   const { password } = await request.json();

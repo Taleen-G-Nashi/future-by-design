@@ -5,9 +5,9 @@ import {
   getEmailErrorMessage,
   getEmailErrorStatus,
   sendConfirmationEmail,
-} from "../../../lib/email";
-import { rateLimit } from "../../../lib/rateLimit";
-import { supabaseAdmin } from "../../../lib/supabaseAdmin";
+} from "../../../lib/email/email";
+import { supabaseAdmin } from "../../../lib/db/supabaseAdmin";
+import { rateLimit } from "../../../lib/security/rateLimit";
 
 export async function POST(request: Request) {
   try {
@@ -158,7 +158,7 @@ export async function POST(request: Request) {
             status: isExpired ? "expired" : "pending",
             message: isExpired
               ? "Your previous confirmation link has expired. Please resend the confirmation email below."
-              : "You already registered. Please check your email to confirm your registration. If you cannot find the email, you can resend it below.",
+              : "You already registered. Please check your email to confirm your registration. If you do not see it, please check your junk or spam folder. If you still cannot find the email, you can resend it below.",
             canResend: true,
           },
           { status: 409 }
@@ -235,7 +235,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       status: "registered",
       message:
-        "Your registration was saved. Please check your email to confirm your registration. Emails may take a few minutes to arrive.",
+        "Your registration was saved. Please check your email to confirm your registration. If you do not see it, please check your junk or spam folder. Emails may take a few minutes to arrive.",
     });
   } catch (error) {
     console.error("Registration route error:", error);

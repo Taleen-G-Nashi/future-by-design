@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { isAdminAuthorized } from "../../../lib/adminAuth";
-import { sendTicketEmail } from "../../../lib/email";
+import { isAdminAuthorized } from "../../../lib/auth/adminAuth";
+import { sendTicketEmail } from "../../../lib/email/email";
 
 export async function POST(request: Request) {
   const isAuthorized = await isAdminAuthorized();
@@ -35,5 +35,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({
+    success: true,
+    message:
+      "Ticket email sent successfully. If the attendee does not see it, they should check their junk or spam folder.",
+  });
 }

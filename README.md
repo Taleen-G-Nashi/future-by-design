@@ -1,38 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Future By Design
 
-Deployment trigger note: this project is deployed through Vercel from the main branch.
+Future By Design is a full-stack event registration website built with Next.js. It provides a public event page, registration and confirmation workflows, an admin dashboard, Supabase-backed registration storage, and Resend-powered transactional emails.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    User[User Browser] --> UI[Next.js App Router]
+
+    UI --> PublicPages[Public Event Pages]
+    UI --> RegisterForm[Registration Form]
+    UI --> AdminDashboard[Admin Dashboard]
+
+    RegisterForm --> RegisterAPI[/api/register/]
+    RegisterForm --> ResendAPI[/api/resend-confirmation/]
+    RegisterForm --> ConfirmAPI[/api/confirm-registration/]
+
+    AdminDashboard --> AdminLogin[/api/admin-login/]
+    AdminDashboard --> AdminAdd[/api/admin-add/]
+    AdminDashboard --> AdminConfirm[/api/admin-confirm/]
+    AdminDashboard --> TicketAPI[/api/admin-resend-ticket/]
+
+    RegisterAPI --> Supabase[(Supabase Database)]
+    ResendAPI --> Supabase
+    ConfirmAPI --> Supabase
+    AdminAdd --> Supabase
+    AdminConfirm --> Supabase
+    TicketAPI --> Supabase
+
+    RegisterAPI --> Email[Resend Email Service]
+    ResendAPI --> Email
+    TicketAPI --> Email
+
+    Supabase --> Registrations[registrations table]
+    Supabase --> EmailJobs[email_jobs table]
+```
+
+## Project Structure
+
+```text
+app/
+  page.tsx                  Public event website
+  admin/page.tsx            Admin dashboard
+  confirm/page.tsx          Registration confirmation page
+  api/                      Server-side API routes
+
+components/                 Reusable UI components
+
+lib/
+  auth/                     Admin session helpers
+  db/                       Supabase server client
+  email/                    Email delivery and email job helpers
+  security/                 Request protection utilities
+
+public/images/              Site and event assets
+```
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies and start the development server:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev      # Start the local development server
+npm run build    # Create a production build
+npm run start    # Start the production server
+npm run lint     # Run ESLint
+```
 
-## Learn More
+## Deployment
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This project is deployed through Vercel from the main branch.
