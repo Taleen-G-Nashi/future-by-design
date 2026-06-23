@@ -76,6 +76,7 @@ The application uses Supabase as the database layer. The code expects these main
 | `confirmation_expires_at` | Expiration timestamp for the confirmation token |
 | `confirmed_at` | Timestamp set when registration is confirmed |
 | `ticket_sent` | Tracks whether the attendee ticket email has been sent |
+| `attendance` | Tracks whether the attendee checked in at the event |
 | `created_at` | Registration creation timestamp |
 
 ### `email_jobs`
@@ -124,6 +125,7 @@ The admin dashboard provides an operational view of event registrations:
 - Lists all registrations in a searchable and filterable table.
 - Allows admins to manually confirm attendees.
 - Allows admins to send ticket emails to confirmed attendees.
+- Allows admins to mark attendees as attended or not attended.
 - Exports filtered registration data to Excel.
 - Protects admin actions behind the same signed admin session.
 

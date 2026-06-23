@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { createTicketImage } from "../ticket/ticketImage";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -96,33 +97,74 @@ export async function sendConfirmationEmail({
 export async function sendTicketEmail({
   email,
   fullName,
-  role,
 }: {
   email: string;
   fullName: string;
-  role: string;
+  role?: string;
 }) {
   const safeFullName = escapeHtml(fullName);
-  const safeEmail = escapeHtml(email);
-  const safeRole = escapeHtml(role);
+  const ticketImage = await createTicketImage(fullName);
 
   return resend.emails.send({
     from: "Future By Design <noreply@futurebydesignforum.com>",
     to: email,
-    subject: "Your Future By Design ticket is confirmed",
+    subject: "Your Future by Design ticket",
+    attachments: [
+      {
+        filename: `future-by-design-ticket-${fullName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "") || "guest"}.png`,
+        content: ticketImage,
+        contentType: "image/png",
+        contentId: "future-by-design-ticket",
+      },
+    ],
     html: `
-      <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-        <h2>Your registration is confirmed</h2>
-        <p>Hello ${safeFullName},</p>
-        <p>Your ticket for <strong>Future By Design</strong> has been confirmed.</p>
-        <div style="border:1px solid #D8C7B5; padding:16px; border-radius:16px; margin-top:20px;">
-          <p><strong>Name:</strong> ${safeFullName}</p>
-          <p><strong>Email:</strong> ${safeEmail}</p>
-          <p><strong>Role:</strong> ${safeRole}</p>
-          <p><strong>Status:</strong> Confirmed</p>
-          <p><strong>Location:</strong> Omar Houri Hall, BAU Debbieh</p>
-        </div>
-        <p style="margin-top:20px;">Please keep this email with you on the day of the event. If this ticket was hard to find, please check your junk or spam folder for future event emails.</p>
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2933;">
+        <p>Dear ${safeFullName},</p>
+
+        <p>
+          We are pleased to share your ticket for
+          <strong>Future by Design: Her Vision, Our Future.</strong>
+        </p>
+
+        <p>
+          &#128197; <strong>Date:</strong> June 24, 2026<br>
+          &#128205; <strong>Location:</strong> Jamal Abdul Nasser Hall, Beirut Campus, BAU<br>
+          &#128336; <strong>Arrival &amp; Registration:</strong> 9:00 &ndash; 10:00 AM<br>
+          &#127908; <strong>Program Starts:</strong> 10:00 AM Sharp
+        </p>
+
+        <p>
+          Kindly arrive early to allow time for registration, seating, and to
+          enjoy the art exhibition before the program begins.
+        </p>
+
+        <p>
+          We are excited to welcome you and hope you benefit from the wonderful
+          talks and inspiring conversations prepared for this forum.
+        </p>
+
+        <p>
+          P.S. If you would like to bring any guests, please ensure they
+          register.
+        </p>
+
+        <p>See you soon!</p>
+
+        <p>
+          Best regards,<br>
+          Future by Design Team
+        </p>
+
+        <p style="margin-top: 24px;">
+          <img
+            src="cid:future-by-design-ticket"
+            alt="Future by Design ticket for ${safeFullName}"
+            style="display: block; max-width: 100%; height: auto; border: 0;"
+          >
+        </p>
       </div>
     `,
   });

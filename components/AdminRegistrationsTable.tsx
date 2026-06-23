@@ -15,6 +15,7 @@ type Registration = {
   created_at?: string;
   confirmed_at?: string | null;
   ticket_sent?: boolean;
+  attendance?: boolean;
 };
 
 export default function AdminRegistrationsTable({
@@ -25,7 +26,12 @@ export default function AdminRegistrationsTable({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("date-newest");
   const [sendingTicketId, setSendingTicketId] = useState<string | null>(null);
+  const [isSendingUnsentTickets, setIsSendingUnsentTickets] = useState(false);
+  const [updatingAttendanceId, setUpdatingAttendanceId] = useState<
+    string | null
+  >(null);
 
   const filteredRegistrations = useMemo(() => {
     return registrations
@@ -46,18 +52,33 @@ export default function AdminRegistrationsTable({
         return matchesSearch && matchesStatus && matchesRole;
       })
       .sort((a, b) => {
+        if (sortBy === "date-newest") {
+          return (
+            new Date(b.created_at || 0).getTime() -
+            new Date(a.created_at || 0).getTime()
+          );
+        }
+
+        if (sortBy === "date-oldest") {
+          return (
+            new Date(a.created_at || 0).getTime() -
+            new Date(b.created_at || 0).getTime()
+          );
+        }
+
         const lastNameA = a.full_name.trim().split(" ").at(-1) || "";
         const lastNameB = b.full_name.trim().split(" ").at(-1) || "";
 
         return lastNameA.localeCompare(lastNameB);
       });
-  }, [registrations, search, statusFilter, roleFilter]);
+  }, [registrations, search, statusFilter, roleFilter, sortBy]);
 
   async function exportExcel() {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet("Registrations");
 
     sheet.columns = [
+      { header: "Attendance", key: "attendance", width: 18 },
       { header: "Name", key: "full_name", width: 25 },
       { header: "Email", key: "email", width: 35 },
       { header: "Phone", key: "phone", width: 20 },
@@ -72,6 +93,7 @@ export default function AdminRegistrationsTable({
 
     filteredRegistrations.forEach((person) => {
       sheet.addRow({
+        attendance: person.attendance ? "Attended" : "Not attended",
         full_name: person.full_name,
         email: person.email,
         phone: person.phone || "",
@@ -210,6 +232,81 @@ export default function AdminRegistrationsTable({
     window.location.reload();
   }
 
+  async function sendUnsentTickets() {
+    const confirmedUnsentCount = registrations.filter(
+      (person) => person.status === "confirmed" && !person.ticket_sent
+    ).length;
+
+    if (confirmedUnsentCount === 0) {
+      alert("There are no confirmed attendees waiting for tickets.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Send ticket emails to ${confirmedUnsentCount} confirmed attendee${
+        confirmedUnsentCount === 1 ? "" : "s"
+      } who have not received tickets yet?`
+    );
+
+    if (!confirmed) return;
+
+    setIsSendingUnsentTickets(true);
+
+    const response = await fetch("/api/admin-send-unsent-tickets", {
+      method: "POST",
+      credentials: "include",
+    });
+
+    setIsSendingUnsentTickets(false);
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      alert(data.error || "Could not send unsent ticket emails.");
+      return;
+    }
+
+    if (data.failedCount > 0) {
+      alert(
+        `${data.message}\n\nFailed emails:\n${data.failures
+          .map((failure: { email: string; error: string }) =>
+            `${failure.email}: ${failure.error}`
+          )
+          .join("\n")}`
+      );
+    } else {
+      alert(data.message || "Ticket emails sent successfully.");
+    }
+
+    window.location.reload();
+  }
+
+  async function updateAttendance(registrationId: string, attendance: boolean) {
+    setUpdatingAttendanceId(registrationId);
+
+    const response = await fetch("/api/admin-attendance", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        registrationId,
+        attendance,
+      }),
+    });
+
+    setUpdatingAttendanceId(null);
+
+    if (!response.ok) {
+      const data = await response.json();
+      alert(data.error || "Could not update attendance.");
+      return;
+    }
+
+    window.location.reload();
+  }
+
   return (
     <div className="mt-12 rounded-3xl border border-[#D8C7B5] bg-[#FBF8F2] p-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -223,16 +320,27 @@ export default function AdminRegistrationsTable({
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={exportExcel}
-          className="rounded-full border border-[#B8860B] bg-[#B8860B] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] transition hover:bg-[#9A6B08]"
-        >
-          Export Excel
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={sendUnsentTickets}
+            disabled={isSendingUnsentTickets}
+            className="rounded-full border border-[#0B376D] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#0B376D] transition hover:bg-[#0B376D] hover:text-[#FFF9F0] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSendingUnsentTickets ? "Sending..." : "Send unsent tickets"}
+          </button>
+
+          <button
+            type="button"
+            onClick={exportExcel}
+            className="rounded-full border border-[#B8860B] bg-[#B8860B] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] transition hover:bg-[#9A6B08]"
+          >
+            Export Excel
+          </button>
+        </div>
       </div>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
+      <div className="mt-8 grid gap-4 md:grid-cols-4">
         <input
           type="text"
           placeholder="Search name, email, phone, faculty..."
@@ -263,12 +371,23 @@ export default function AdminRegistrationsTable({
           <option value="Guest">Guest</option>
           <option value="Other">Other</option>
         </select>
+
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          className="rounded-xl border border-[#D8C7B5] bg-[#FBF8F2] px-4 py-4 outline-none focus:border-[#B8860B]"
+        >
+          <option value="name">Sort by name</option>
+          <option value="date-newest">Newest first</option>
+          <option value="date-oldest">Oldest first</option>
+        </select>
       </div>
 
       <div className="mt-8 overflow-x-auto">
-        <table className="w-full min-w-[1500px] border-separate border-spacing-y-3 text-left text-sm">
+        <table className="w-full min-w-[1650px] border-separate border-spacing-y-3 text-left text-sm">
           <thead>
             <tr className="text-xs uppercase tracking-wide text-[#B8860B]">
+              <th className="px-4 py-3">Attendance</th>
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Phone</th>
@@ -284,7 +403,28 @@ export default function AdminRegistrationsTable({
           <tbody>
             {filteredRegistrations.map((person) => (
               <tr key={person.id} className="bg-[#FBF8F2]">
-                <td className="rounded-l-2xl px-4 py-5 font-medium">
+                <td className="rounded-l-2xl px-4 py-5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateAttendance(person.id, !person.attendance)
+                    }
+                    disabled={updatingAttendanceId === person.id}
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                      person.attendance
+                        ? "bg-green-100 text-green-700 hover:bg-green-200"
+                        : "bg-red-100 text-red-700 hover:bg-red-200"
+                    }`}
+                  >
+                    {updatingAttendanceId === person.id
+                      ? "Updating..."
+                      : person.attendance
+                      ? "Attended"
+                      : "Not attended"}
+                  </button>
+                </td>
+
+                <td className="px-4 py-5 font-medium">
                   {person.full_name}
                 </td>
 
@@ -336,7 +476,7 @@ export default function AdminRegistrationsTable({
                       </button>
                     )}
 
-                    {person.status === "confirmed" && !person.ticket_sent && (
+                    {person.status === "confirmed" && (
                       <button
                         type="button"
                         onClick={() => sendTicket(person.id)}
@@ -345,14 +485,10 @@ export default function AdminRegistrationsTable({
                       >
                         {sendingTicketId === person.id
                           ? "Sending..."
-                          : "Send ticket"}
+                          : person.ticket_sent
+                          ? "Send again"
+                          : "Send email"}
                       </button>
-                    )}
-
-                    {person.ticket_sent && (
-                      <span className="rounded-full border border-green-300 px-4 py-2 text-xs font-semibold text-green-700">
-                        Ticket sent
-                      </span>
                     )}
                   </div>
                 </td>

@@ -40,7 +40,6 @@ export async function POST(request: Request) {
 
   if (ticketError) {
     console.error("Ticket resend error:", ticketError);
-
     return NextResponse.json(
       {
         error: ticketError.message || "Ticket email could not be sent.",
