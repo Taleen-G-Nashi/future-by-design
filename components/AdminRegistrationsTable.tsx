@@ -186,7 +186,7 @@ export default function AdminRegistrationsTable({
     URL.revokeObjectURL(url);
   }
 
-  function exportAttendedCsv() {
+  async function exportAttendedExcel() {
     const attendedRegistrations = filteredRegistrations.filter(
       (person) => person.attendance
     );
@@ -196,46 +196,111 @@ export default function AdminRegistrationsTable({
       return;
     }
 
-    const columns = [
-      { header: "Attendance", key: "attendance" },
-      { header: "Name", key: "full_name" },
-      { header: "Email", key: "email" },
-      { header: "Phone", key: "phone" },
-      { header: "Faculty", key: "department" },
-      { header: "Year / Category", key: "year" },
-      { header: "Role", key: "role" },
-      { header: "Status", key: "status" },
-      { header: "Ticket Sent", key: "ticket_sent" },
-      { header: "Created At", key: "created_at" },
-      { header: "Confirmed At", key: "confirmed_at" },
-    ] as const;
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet("Attended");
 
-    function formatCsvValue(value: string | boolean | null | undefined) {
-      const text =
-        typeof value === "boolean" ? (value ? "Yes" : "No") : value || "";
-
-      return `"${text.replaceAll('"', '""')}"`;
-    }
-
-    const csvRows = [
-      "sep=,",
-      columns.map((column) => formatCsvValue(column.header)).join(","),
-      ...attendedRegistrations.map((person) =>
-        columns
-          .map((column) => formatCsvValue(person[column.key]))
-          .join(",")
-      ),
+    sheet.columns = [
+      { header: "Name", key: "full_name", width: 25 },
+      { header: "Email", key: "email", width: 35 },
+      { header: "Phone", key: "phone", width: 20 },
+      { header: "Faculty", key: "department", width: 25 },
+      { header: "Year / Category", key: "year", width: 24 },
+      { header: "Role", key: "role", width: 16 },
+      { header: "Status", key: "status", width: 16 },
+      { header: "Ticket Sent", key: "ticket_sent", width: 16 },
+      { header: "Created At", key: "created_at", width: 25 },
+      { header: "Confirmed At", key: "confirmed_at", width: 25 },
     ];
 
-    const blob = new Blob([`\uFEFF${csvRows.join("\r\n")}`], {
-      type: "text/csv;charset=utf-8",
+    attendedRegistrations.forEach((person) => {
+      sheet.addRow({
+        full_name: person.full_name,
+        email: person.email,
+        phone: person.phone || "",
+        department: person.department,
+        year: person.year,
+        role: person.role,
+        status: person.status,
+        ticket_sent: person.ticket_sent ? "Yes" : "No",
+        created_at: person.created_at || "",
+        confirmed_at: person.confirmed_at || "",
+      });
+    });
+
+    const headerRow = sheet.getRow(1);
+
+    headerRow.height = 28;
+
+    headerRow.eachCell((cell) => {
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "0B376D" },
+      };
+
+      cell.font = {
+        color: { argb: "FFF9F0" },
+        bold: true,
+      };
+
+      cell.alignment = {
+        horizontal: "center",
+        vertical: "middle",
+      };
+
+      cell.border = {
+        top: { style: "thin", color: { argb: "D8C7B5" } },
+        left: { style: "thin", color: { argb: "D8C7B5" } },
+        bottom: { style: "thin", color: { argb: "D8C7B5" } },
+        right: { style: "thin", color: { argb: "D8C7B5" } },
+      };
+    });
+
+    sheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+
+      row.height = 24;
+
+      row.eachCell((cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: {
+            argb: rowNumber % 2 === 0 ? "FBF8F2" : "F8F5EF",
+          },
+        };
+
+        cell.font = {
+          color: { argb: "0B376D" },
+        };
+
+        cell.alignment = {
+          vertical: "middle",
+          wrapText: true,
+        };
+
+        cell.border = {
+          top: { style: "thin", color: { argb: "D8C7B5" } },
+          left: { style: "thin", color: { argb: "D8C7B5" } },
+          bottom: { style: "thin", color: { argb: "D8C7B5" } },
+          right: { style: "thin", color: { argb: "D8C7B5" } },
+        };
+      });
+    });
+
+    sheet.views = [{ state: "frozen", ySplit: 1 }];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+
+    const blob = new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "future-by-design-attended.csv";
+    link.download = "future-by-design-attended.xlsx";
     link.click();
 
     URL.revokeObjectURL(url);
@@ -395,10 +460,10 @@ export default function AdminRegistrationsTable({
 
           <button
             type="button"
-            onClick={exportAttendedCsv}
+            onClick={exportAttendedExcel}
             className="rounded-full border border-[#0B376D] bg-[#0B376D] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] transition hover:bg-[#092B55]"
           >
-            Export attended CSV
+            Export attended Excel
           </button>
         </div>
       </div>
