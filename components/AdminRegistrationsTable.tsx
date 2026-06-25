@@ -186,6 +186,59 @@ export default function AdminRegistrationsTable({
     URL.revokeObjectURL(url);
   }
 
+  function exportAttendedCsv() {
+    const attendedRegistrations = filteredRegistrations.filter(
+      (person) => person.attendance
+    );
+
+    if (attendedRegistrations.length === 0) {
+      alert("There are no attended people in the current list.");
+      return;
+    }
+
+    const columns = [
+      { header: "Name", key: "full_name" },
+      { header: "Email", key: "email" },
+      { header: "Phone", key: "phone" },
+      { header: "Faculty", key: "department" },
+      { header: "Year / Category", key: "year" },
+      { header: "Role", key: "role" },
+      { header: "Status", key: "status" },
+      { header: "Ticket Sent", key: "ticket_sent" },
+      { header: "Created At", key: "created_at" },
+      { header: "Confirmed At", key: "confirmed_at" },
+    ] as const;
+
+    function formatCsvValue(value: string | boolean | null | undefined) {
+      const text =
+        typeof value === "boolean" ? (value ? "Yes" : "No") : value || "";
+
+      return `"${text.replaceAll('"', '""')}"`;
+    }
+
+    const csvRows = [
+      columns.map((column) => formatCsvValue(column.header)).join(","),
+      ...attendedRegistrations.map((person) =>
+        columns
+          .map((column) => formatCsvValue(person[column.key]))
+          .join(",")
+      ),
+    ];
+
+    const blob = new Blob([csvRows.join("\r\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "future-by-design-attended.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  }
+
   async function confirmManually(registrationId: string) {
     const response = await fetch("/api/admin-confirm", {
       method: "POST",
@@ -336,6 +389,14 @@ export default function AdminRegistrationsTable({
             className="rounded-full border border-[#B8860B] bg-[#B8860B] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] transition hover:bg-[#9A6B08]"
           >
             Export Excel
+          </button>
+
+          <button
+            type="button"
+            onClick={exportAttendedCsv}
+            className="rounded-full border border-[#0B376D] bg-[#0B376D] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0] transition hover:bg-[#092B55]"
+          >
+            Export attended CSV
           </button>
         </div>
       </div>
