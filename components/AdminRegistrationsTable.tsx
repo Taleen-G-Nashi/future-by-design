@@ -197,6 +197,7 @@ export default function AdminRegistrationsTable({
     }
 
     const columns = [
+      { header: "Attendance", key: "attendance" },
       { header: "Name", key: "full_name" },
       { header: "Email", key: "email" },
       { header: "Phone", key: "phone" },
@@ -217,6 +218,7 @@ export default function AdminRegistrationsTable({
     }
 
     const csvRows = [
+      "sep=,",
       columns.map((column) => formatCsvValue(column.header)).join(","),
       ...attendedRegistrations.map((person) =>
         columns
@@ -225,7 +227,7 @@ export default function AdminRegistrationsTable({
       ),
     ];
 
-    const blob = new Blob([csvRows.join("\r\n")], {
+    const blob = new Blob([`\uFEFF${csvRows.join("\r\n")}`], {
       type: "text/csv;charset=utf-8",
     });
 
