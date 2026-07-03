@@ -1,8 +1,16 @@
 # Future By Design
 
-Future By Design is a full-stack event registration website for a women's leadership forum at Beirut Arab University. It includes a public event website, speaker showcase, student guide, registration workflow, email confirmation flow, ticket email flow, and a protected admin dashboard for managing attendees.
+Full-stack event registration and ticketing platform built for a university-scale women's leadership event at LAU.
 
 **Live site:** [https://futurebydesignforum.com](https://futurebydesignforum.com)
+
+## Tech Stack
+
+- Next.js
+- Supabase / PostgreSQL
+- JavaScript
+- QR-based check-in
+- Email automation
 
 ## Screenshots
 
@@ -18,7 +26,9 @@ Future By Design is a full-stack event registration website for a women's leader
 
 ![Registration form](docs/screenshots/registration.png)
 
-## Architecture Diagram
+## Architecture
+
+The platform consists of a Next.js frontend connected to a Supabase PostgreSQL backend. Users register through a form that writes their details to the registrations table with a status of pending. On submission, an automated email confirmation is triggered containing a unique QR code tied to their registration ID. An admin dashboard queries the database to display registration status across all attendees. On event day, QR codes are scanned to update each record to checked_in status, providing real-time attendance tracking. Production issues debugged included: email delivery failures caused by SMTP rate limiting, registration state not updating on confirmation link click due to a race condition in the status update function, and duplicate registration entries caused by missing unique constraint on the email column.
 
 ```mermaid
 flowchart TD
@@ -38,17 +48,19 @@ flowchart TD
     AdminDashboard --> AdminLogout[/api/admin-logout/]
     AdminDashboard --> AdminAdd[/api/admin-add/]
     AdminDashboard --> AdminConfirm[/api/admin-confirm/]
+    AdminDashboard --> AttendanceAPI[/api/admin-attendance/]
     AdminDashboard --> TicketAPI[/api/admin-resend-ticket/]
 
-    RegisterAPI --> Supabase[(Supabase Database)]
+    RegisterAPI --> Supabase[(Supabase PostgreSQL)]
     CheckAPI --> Supabase
     ResendAPI --> Supabase
     ConfirmAPI --> Supabase
     AdminAdd --> Supabase
     AdminConfirm --> Supabase
+    AttendanceAPI --> Supabase
     TicketAPI --> Supabase
 
-    RegisterAPI --> Email[Resend Email Service]
+    RegisterAPI --> Email[Email Automation]
     ResendAPI --> Email
     TicketAPI --> Email
 
@@ -58,63 +70,61 @@ flowchart TD
 
 ## Database Schema
 
-The application uses Supabase as the database layer. The code expects these main tables:
+The application uses Supabase as the database layer. The main tables are:
 
 ### `registrations`
 
 | Column | Purpose |
 | --- | --- |
-| `id` | Unique registration id |
+| `id` | Unique registration ID used to identify each attendee and tie tickets or QR codes to one record |
 | `full_name` | Attendee name |
-| `email` | Attendee email address; used for duplicate checks and confirmation |
+| `email` | Attendee email address used for duplicate checks, confirmation links, and ticket delivery |
 | `phone` | Attendee phone number |
-| `department` | Faculty or department |
+| `department` | Faculty, department, or affiliation |
 | `year` | Student year, graduation year, academic title, or category |
-| `role` | Student, Alumni, BAU Faculty & Staff, Guest, or Other |
-| `status` | Registration state, usually `pending` or `confirmed` |
-| `confirmation_token` | One-time token used by the confirmation link |
+| `role` | Attendee type, such as Student, Alumni, Faculty & Staff, Guest, or Other |
+| `status` | Registration state, such as `pending`, `confirmed`, or checked-in event status |
+| `confirmation_token` | One-time token used by the email confirmation link |
 | `confirmation_expires_at` | Expiration timestamp for the confirmation token |
-| `confirmed_at` | Timestamp set when registration is confirmed |
-| `ticket_sent` | Tracks whether the attendee ticket email has been sent |
-| `attendance` | Tracks whether the attendee checked in at the event |
+| `confirmed_at` | Timestamp set when the attendee confirms registration |
+| `ticket_sent` | Boolean flag showing whether the ticket email has been sent |
+| `attendance` | Boolean flag showing whether the attendee checked in at the event |
 | `created_at` | Registration creation timestamp |
 
 ### `email_jobs`
 
 | Column | Purpose |
 | --- | --- |
-| `id` | Unique email job id |
-| `type` | Job type, currently confirmation email jobs |
-| `registration_id` | Related registration id |
+| `id` | Unique email job ID |
+| `type` | Email job type, such as confirmation email |
+| `registration_id` | Related registration record |
 | `email` | Recipient email address |
 | `full_name` | Recipient name |
 | `confirmation_token` | Token used to build the confirmation link |
 | `status` | Job state such as `pending`, `processing`, `sent`, or `failed` |
 | `attempts` | Number of delivery attempts |
 | `last_error` | Most recent email delivery error |
-| `sent_at` | Timestamp set after a successful send |
+| `sent_at` | Timestamp set after successful delivery |
 | `created_at` | Job creation timestamp |
 
 ## Authentication Flow
 
-```mermaid
-sequenceDiagram
-    participant Admin
-    participant Login as /admin
-    participant API as /api/admin-login
-    participant Cookie as HttpOnly admin-auth cookie
-    participant Dashboard as Admin Dashboard
+Registration, confirmation, and QR check-in happen in sequence:
 
-    Admin->>Login: Enters admin password
-    Login->>API: Sends password
-    API->>API: Compares with ADMIN_PASSWORD
-    API->>Cookie: Creates signed 6-hour session cookie
-    Cookie->>Dashboard: Authorizes protected admin requests
-    Admin->>API: Logs out through /api/admin-logout
-    API->>Cookie: Clears session cookie
-```
+1. A user submits the public registration form with name, email, phone, department, year, and role.
+2. The `/api/register` route validates the request, checks for duplicate email addresses, creates a `registrations` record with `status = pending`, and generates a `confirmation_token`.
+3. The email automation layer sends a confirmation email with a confirmation link and QR-based ticket data tied to the registration ID.
+4. The attendee opens the confirmation link, and `/api/confirm-registration` verifies the token, updates the record to `status = confirmed`, clears the token, and stores `confirmed_at`.
+5. The admin dashboard reads live registration data from Supabase and shows pending, confirmed, ticket-sent, and attendance states.
+6. On event day, the attendee's QR code is scanned, and the admin check-in flow updates the matching record's attendance state so the dashboard reflects real-time check-in status.
 
-Admin authentication is intentionally server-side. The dashboard checks the signed `admin-auth` cookie with `isAdminAuthorized()`, and the cookie is `HttpOnly`, `sameSite: "lax"`, and secure in production.
+Admin authentication is server-side. The dashboard checks a signed `admin-auth` cookie with `isAdminAuthorized()`, and the cookie is `HttpOnly`, `sameSite: "lax"`, and secure in production.
+
+## Production Issues Solved
+
+- Debugged email delivery failures caused by provider rate limits and missing retry visibility by adding email job tracking, resend behavior, and clearer error handling around email endpoints.
+- Fixed registration state errors where users with existing pending or confirmed registrations could be routed into the wrong flow by checking registration status before creating new records.
+- Resolved confirmation link issues by validating tokens, handling expired links, refreshing confirmation tokens on resend, and gracefully redirecting already-confirmed attendees.
 
 ## Admin Dashboard
 
@@ -127,40 +137,7 @@ The admin dashboard provides an operational view of event registrations:
 - Allows admins to send ticket emails to confirmed attendees.
 - Allows admins to mark attendees as attended or not attended.
 - Exports filtered registration data to Excel.
-- Protects admin actions behind the same signed admin session.
-
-## Registration And Email Flow
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant Form as Registration Form
-    participant API as /api/register
-    participant DB as Supabase
-    participant Email as Resend
-    participant Confirm as Confirmation Page
-
-    User->>Form: Submits registration details
-    Form->>API: Sends form data
-    API->>DB: Creates pending registration with token
-    API->>Email: Sends confirmation email
-    User->>Confirm: Opens confirmation link
-    Confirm->>DB: Verifies token and registration
-    User->>Confirm: Clicks Confirm Registration
-    Confirm->>DB: Marks registration as confirmed
-```
-
-Confirmation and ticket messages tell attendees to check their junk or spam folder if emails are not visible in their inbox.
-
-## Problems Solved
-
-- Replaced manual event signups with a structured online registration workflow.
-- Prevented duplicate registrations by checking email addresses.
-- Added email confirmation so registrations can be verified before tickets are sent.
-- Added resend behavior for users who miss or lose confirmation emails.
-- Added admin tools for confirming attendees, sending tickets, filtering records, and exporting Excel files.
-- Added rate limiting around public email-related endpoints.
-- Improved project professionalism with a clear architecture diagram, organized helper folders, cleaned unused files, and project-specific README documentation.
+- Protects admin actions behind the signed admin session.
 
 ## Project Structure
 
@@ -176,8 +153,9 @@ components/                 Reusable UI and dashboard components
 lib/
   auth/                     Admin session helpers
   db/                       Supabase server client
-  email/                    Resend delivery and email job helpers
+  email/                    Email delivery and email job helpers
   security/                 Rate limiting utilities
+  ticket/                   Ticket image generation helpers
 
 public/images/              Site, logo, speaker, and event assets
 
@@ -186,25 +164,36 @@ docs/screenshots/           README screenshots
 
 ## Environment Variables
 
+Create a `.env.local` file with the following values:
+
 ```text
-NEXT_PUBLIC_SITE_URL
-NEXT_PUBLIC_SUPABASE_URL
-SUPABASE_SERVICE_ROLE_KEY
-RESEND_API_KEY
-ADMIN_PASSWORD
-ADMIN_SESSION_SECRET
+NEXT_PUBLIC_SITE_URL=
+NEXT_PUBLIC_SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+RESEND_API_KEY=
+ADMIN_PASSWORD=
+ADMIN_SESSION_SECRET=
 ```
 
-## Getting Started
+## How To Run Locally
 
-Install dependencies and start the development server:
+Clone the repository, install dependencies, configure environment variables, and start the local development server:
 
 ```bash
+git clone <repository-url>
+cd future-by-design
 npm install
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+To create a production build locally:
+
+```bash
+npm run build
+npm run start
+```
 
 ## Scripts
 
@@ -220,13 +209,3 @@ npm run lint     # Run ESLint
 The project is deployed through Vercel from the `main` branch.
 
 Production URL: [https://futurebydesignforum.com](https://futurebydesignforum.com)
-
-## Repository Cleanup
-
-The repository has been cleaned and organized for professional review:
-
-- Removed unused starter assets and duplicate image formats.
-- Removed unused components and unused helper files.
-- Kept generated folders such as `.next/` and TypeScript build info out of the repo.
-- Organized shared server helpers by responsibility under `lib/auth`, `lib/db`, `lib/email`, and `lib/security`.
-- Added README screenshots and documentation for architecture, database schema, authentication, admin behavior, deployment, and solved problems.
